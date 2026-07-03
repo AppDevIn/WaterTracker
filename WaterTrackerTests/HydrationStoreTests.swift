@@ -19,6 +19,7 @@ final class HydrationStoreTests: XCTestCase {
         defaults.removeObject(forKey: AppGroupConstants.Keys.todayTotalML)
         defaults.removeObject(forKey: AppGroupConstants.Keys.lastResetDate)
         defaults.removeObject(forKey: AppGroupConstants.Keys.cachedGoalML)
+        defaults.removeObject(forKey: AppGroupConstants.Keys.todayLogEntries)
     }
 
     // MARK: - Default goal
@@ -94,6 +95,77 @@ final class HydrationStoreTests: XCTestCase {
         XCTAssertEqual(store.todayTotalML, 500, "a negative amount must never decrement the running total")
     }
 
+    // MARK: - addIntake log entries
+
+    func testAddIntakeAppendsEntryWithCorrectDateAndAmount() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        let logDate = Date(timeIntervalSinceReferenceDate: 700_000_000)
+        store.addIntake(250, at: logDate)
+
+        XCTAssertEqual(store.todayLogEntries.count, 1)
+        XCTAssertEqual(store.todayLogEntries[0].amountML, 250)
+        XCTAssertEqual(store.todayLogEntries[0].date, logDate)
+    }
+
+    func testAddIntakeZeroAppendsNoEntry() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(0)
+
+        XCTAssertTrue(store.todayLogEntries.isEmpty)
+    }
+
+    func testAddIntakeNegativeAppendsNoEntry() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(-100)
+
+        XCTAssertTrue(store.todayLogEntries.isEmpty)
+    }
+
+    func testMultipleAddIntakeAppendsEntriesInCallOrder() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        let date1 = Date(timeIntervalSinceReferenceDate: 700_000_000)
+        let date2 = Date(timeIntervalSinceReferenceDate: 700_001_000)
+        let date3 = Date(timeIntervalSinceReferenceDate: 700_002_000)
+
+        store.addIntake(100, at: date1)
+        store.addIntake(250, at: date2)
+        store.addIntake(500, at: date3)
+
+        XCTAssertEqual(store.todayLogEntries.count, 3)
+        XCTAssertEqual(store.todayLogEntries[0].amountML, 100)
+        XCTAssertEqual(store.todayLogEntries[1].amountML, 250)
+        XCTAssertEqual(store.todayLogEntries[2].amountML, 500)
+        XCTAssertEqual(store.todayLogEntries[0].date, date1)
+        XCTAssertEqual(store.todayLogEntries[1].date, date2)
+        XCTAssertEqual(store.todayLogEntries[2].date, date3)
+    }
+
+    func testTodayLogEntriesPersistAcrossNewInstance() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store1 = HydrationStore()
+        let logDate = Date(timeIntervalSinceReferenceDate: 700_000_000)
+        store1.addIntake(300, at: logDate)
+
+        let store2 = HydrationStore()
+        XCTAssertEqual(store2.todayLogEntries.count, 1)
+        XCTAssertEqual(store2.todayLogEntries[0].amountML, 300)
+        XCTAssertEqual(store2.todayLogEntries[0].date, logDate)
+    }
+
     // MARK: - resetIfNewDay
 
     func testResetIfNewDayZeroesWhenDateDiffers() {
@@ -106,6 +178,35 @@ final class HydrationStoreTests: XCTestCase {
         // Creating a new store triggers resetIfNewDay in init
         let store = HydrationStore()
         XCTAssertEqual(store.todayTotalML, 0)
+    }
+
+    func testResetIfNewDayClearsEntriesWhenDateDiffers() {
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
+        let yesterdayString = HydrationProgressCalculator.dayString(for: yesterday)
+        defaults.set(yesterdayString, forKey: AppGroupConstants.Keys.lastResetDate)
+        defaults.set(500.0, forKey: AppGroupConstants.Keys.todayTotalML)
+
+        // Seed stale entries
+        let staleEntries = [HydrationLogEntry(date: yesterday, amountML: 500)]
+        let data = try! JSONEncoder().encode(staleEntries)
+        defaults.set(data, forKey: AppGroupConstants.Keys.todayLogEntries)
+
+        let store = HydrationStore()
+        XCTAssertTrue(store.todayLogEntries.isEmpty, "entries should be cleared on day rollover")
+    }
+
+    func testResetIfNewDayPreservesEntriesWhenDateIsToday() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+        defaults.set(300.0, forKey: AppGroupConstants.Keys.todayTotalML)
+
+        let entries = [HydrationLogEntry(date: Date(), amountML: 300)]
+        let data = try! JSONEncoder().encode(entries)
+        defaults.set(data, forKey: AppGroupConstants.Keys.todayLogEntries)
+
+        let store = HydrationStore()
+        XCTAssertEqual(store.todayLogEntries.count, 1)
+        XCTAssertEqual(store.todayLogEntries[0].amountML, 300)
     }
 
     func testResetIfNewDayDoesNotZeroWhenDateIsToday() {

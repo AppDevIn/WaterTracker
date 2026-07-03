@@ -29,6 +29,23 @@ The generated `.xcodeproj` is git-ignored; `project.yml` is the source of truth.
 | `todayTotalML` | Double | Millilitres consumed today |
 | `lastResetDate` | String (yyyy-MM-dd) | Calendar date of last midnight reset |
 | `cachedGoalML` | Double | Most recently computed/fetched daily goal |
+| `todayLogEntries` | Data (JSON-encoded `[HydrationLogEntry]`) | Individual timestamped log entries for today |
+
+### HydrationLogEntry
+
+```swift
+struct HydrationLogEntry: Codable, Identifiable, Equatable {
+    let id: UUID
+    let date: Date
+    let amountML: Double
+}
+```
+
+A lightweight value type representing a single intake event. Persisted as a JSON-encoded array alongside `todayTotalML` and cleared by the same midnight reset. On decode failure the store silently falls back to `[]` — unlike the force-unwrap on `sharedDefaults` (which guards a configuration invariant that must fail loudly), this protects transient day-scoped data where silent recovery is acceptable.
+
+### History Persistence & Sort-on-Read
+
+Entries are appended in chronological order to keep `HydrationStore` simple (append-only writes). The `HistoryView` sorts entries descending by date at read time (`sorted { $0.date > $1.date }`), avoiding any coupling between the persistence order and the display order. This is efficient for a day-bounded array (typically <20 entries).
 
 ### Midnight Reset Logic
 
@@ -41,13 +58,14 @@ Logic (in `HydrationStore`):
 let today = formatted(Date())       // "yyyy-MM-dd"
 if lastResetDate != today {
     todayTotalML = 0
+    todayLogEntries = []
     lastResetDate = today
 }
 ```
 
 ### Why Not SwiftData/Core Data
 
-Three scalar values with no relationships, no queries, and no migration path — UserDefaults is the simplest correct choice.
+Three scalar values plus a small day-bounded array with no relationships, no cross-day queries, and no migration path — UserDefaults with JSON encoding is the simplest correct choice. The log entries array is bounded by a single day's intake events (typically <20 items), well within UserDefaults performance characteristics.
 
 ## 3. HealthKit Goal Approximation
 
@@ -91,12 +109,27 @@ MainTrackingView (TabView, .page style)
 │       ├── Wave layer 1 (cyan→blue gradient, sine-wave surface)
 │       ├── Wave layer 2 (lighter, offset phase for organic look)
 │       └── Overlay: drop.fill icon + "current / goal mL" text
-└── Page 1: LogPageView (Log – preset intake buttons)
-    ├── Text("Log Water") header
-    ├── Button "100 mL" → store.logIntake(100)
-    ├── Button "250 mL" → store.logIntake(250)
-    └── Button "500 mL" → store.logIntake(500)
+├── Page 1: LogEntryView (Log – Digital Crown dial entry)
+│   ├── Text("Log Water") header
+│   ├── Text showing pending amount via MLFormatter
+│   ├── Button "Log" → store.logIntake(pendingAmountML), then onLogged()
+│   ├── .digitalCrownRotation (0–1000 mL, 25 mL steps, medium sensitivity)
+│   ├── .onAppear { crownFocused = true }
+│   └── .onDisappear { crownFocused = false }
+└── Page 2: HistoryView (History – today's sorted entries)
+    ├── List of entries: time (short) + amount (mL)
+    └── Empty state: "No logs yet"
 ```
+
+### LogEntryView – Digital Crown Dial
+
+Uses `.digitalCrownRotation` bound to a `@State pendingAmountML` (range 0–1000, step 25, medium sensitivity, haptic feedback enabled). A `@FocusState` boolean ensures the crown is focused immediately on appear (`.onAppear { crownFocused = true }`) so no prior tap is required. On disappear, focus is released to prevent stale crown bindings from interfering with sibling pages in the TabView.
+
+The `onLogged` closure allows the parent (`MainTrackingView`) to navigate back to the Home page (setting `selectedPage = 0`) without the child view needing to know about page indices.
+
+### HistoryView – Today's Log Entries
+
+A simple `List` over `store.todayLogEntries.sorted { $0.date > $1.date }` showing each entry's time (via a private static `DateFormatter`) and amount. Displays "No logs yet" when empty. No NavigationStack chrome — matches the inline-text-header convention used throughout the app.
 
 ### WaterWaveView – Animated Liquid Fill
 
@@ -104,12 +137,12 @@ Uses `TimelineView(.animation)` driving a `Canvas` that draws two overlapping si
 
 ### Navigation
 
-A `TabView` with `.page` tab view style provides the standard watchOS swipe-between-pages pattern. Home (index 0) is shown by default. Swiping left reveals the Log page (index 1).
+A `TabView` with `.page` tab view style provides the standard watchOS swipe-between-pages pattern. Home (index 0) is shown by default. Swiping left reveals the Log page (index 1). Swiping further left reveals the History page (index 2). After logging, the app auto-returns to Home.
 
 ### State Flow
 
 - `HydrationStore` is an `ObservableObject` injected via `.environmentObject`.
-- On preset button tap: `store.logIntake(amount)` → persists → `WidgetCenter.shared.reloadAllTimelines()` → `NotificationScheduler.shared.refreshForCurrentProgress(...)`.
+- On crown dial + tap Log: `store.logIntake(amount)` → persists total + entry → `WidgetCenter.shared.reloadAllTimelines()` → `NotificationScheduler.shared.refreshForCurrentProgress(...)` → `onLogged()` returns to Home.
 - `store.resetIfNewDay()` is triggered in the TabView's `.task` modifier.
 
 ## 5. WidgetKit Complication

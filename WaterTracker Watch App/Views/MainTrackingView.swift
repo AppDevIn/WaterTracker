@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Two-page swipeable layout: Home (water wave visualization) and Log (preset buttons).
+/// Three-page swipeable layout: Home (water wave), Log (crown dial), History (today's entries).
 struct MainTrackingView: View {
 
     @EnvironmentObject var store: HydrationStore
@@ -9,7 +9,7 @@ struct MainTrackingView: View {
 
     var body: some View {
         TabView(selection: $selectedPage) {
-            // Page 1: Home – glanceable animated water visualization
+            // Page 0: Home – glanceable animated water visualization
             WaterWaveView(
                 progress: HydrationProgressCalculator.progressFraction(
                     currentML: store.todayTotalML,
@@ -20,9 +20,15 @@ struct MainTrackingView: View {
             )
             .tag(0)
 
-            // Page 2: Log – preset amount buttons
-            LogPageView(store: store)
-                .tag(1)
+            // Page 1: Log – Digital Crown dial entry
+            LogEntryView(store: store) {
+                selectedPage = 0
+            }
+            .tag(1)
+
+            // Page 2: History – today's log entries
+            HistoryView(store: store)
+                .tag(2)
         }
         .tabViewStyle(.page)
         .task {
@@ -32,38 +38,6 @@ struct MainTrackingView: View {
                 goal: store.cachedGoalML
             )
         }
-    }
-}
-
-/// Logging page with preset serving-size buttons.
-private struct LogPageView: View {
-
-    @ObservedObject var store: HydrationStore
-
-    private let presets: [(label: String, amount: Double)] = [
-        ("100 mL", 100),
-        ("250 mL", 250),
-        ("500 mL", 500)
-    ]
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Text("Log Water")
-                .font(.headline)
-                .foregroundColor(.blue)
-
-            ForEach(presets, id: \.amount) { preset in
-                Button {
-                    store.logIntake(preset.amount)
-                } label: {
-                    Text(preset.label)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.blue)
-            }
-        }
-        .padding(.horizontal, 8)
     }
 }
 

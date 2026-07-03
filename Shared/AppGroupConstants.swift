@@ -13,6 +13,8 @@ enum AppGroupConstants {
         static let lastResetDate = "lastResetDate"
         /// The cached daily hydration goal in millilitres (Double).
         static let cachedGoalML = "cachedGoalML"
+        /// JSON-encoded `[HydrationLogEntry]` as Data — today's individual log entries.
+        static let todayLogEntries = "todayLogEntries"
     }
 
     /// Convenience accessor for the shared UserDefaults suite.

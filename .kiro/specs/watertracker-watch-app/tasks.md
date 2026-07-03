@@ -11,11 +11,11 @@ Each task is a discrete unit of work an engineer or AI agent can execute in orde
 - [x] Create `project.yml` at repo root defining:
   - Project name `WaterTracker`, watchOS 9.0 deployment target.
   - Target `WaterTracker Watch App`: watchOS application, SwiftUI lifecycle, `WKWatchOnly = YES`, bundle ID `com.studises.WaterTracker`, HealthKit + App Group entitlements.
-  - Target `WaterTrackerComplication`: Widget Extension, bundle ID `com.studises.WaterTracker.WaterTrackerComplication`, App Group entitlement, embedded in watch app.
+  - Target `WaterTrackerComplication`: Widget Extension, bundle ID `com.studises.WaterTracker.WaterTrackerComplication`, App Group entitlement, embedded in the watch app.
   - App Group: `group.com.studises.WaterTracker` for both targets.
 - [x] Create entitlements files for both targets (`WaterTracker Watch App.entitlements`, `WaterTrackerComplication.entitlements`).
 - [x] Create minimal `Info.plist` for the watch app target with `WKWatchOnly = YES`.
-- [x] Create stub `WaterTrackerApp.swift` (`@main` struct with empty `WindowGroup`).
+- [x] Create stub `WaterTrackerApp.swift` (`@main` App struct with empty `WindowGroup`).
 - [x] Create stub `WaterTrackerComplicationBundle.swift` (`@main` WidgetBundle).
 - [x] Add `.gitignore` entry for `*.xcodeproj` and standard Xcode ignores.
 - [x] Run `xcodegen generate` and verify `.xcodeproj` is produced without errors.
@@ -123,3 +123,22 @@ Each task is a discrete unit of work an engineer or AI agent can execute in orde
 - [ ] Verify: Logging past goal cancels remaining notification requests (inspect via `getPendingNotificationRequests()`).
 - [ ] Verify: HealthKit denied → app fully functional on 2000 mL fallback.
 - [ ] Fix any issues found during this pass and re-verify.
+
+---
+
+## Task 8: Crown-Dial Logging + Auto-Return-Home + Same-Day History
+
+**Satisfies**: REQ-1, REQ-7, REQ-8
+
+- [x] Create `WatchAppCore/HydrationLogEntry.swift` — Codable/Identifiable/Equatable struct with id, date, amountML.
+- [x] Add `todayLogEntries` key to `Shared/AppGroupConstants.swift`.
+- [x] Update `WatchAppCore/HydrationStore.swift`:
+  - Add `@Published var todayLogEntries: [HydrationLogEntry]` with JSON encode/decode persistence.
+  - Add defaulted `date` parameter to `addIntake(_:at:)`, append entry on success.
+  - Clear `todayLogEntries` in `resetIfNewDay()` alongside `todayTotalML`.
+- [x] Create `WaterTracker Watch App/Views/LogEntryView.swift` — Digital Crown dial (0–1000 mL, 25 mL steps), auto-focus on appear, defocus on disappear, Log button calls `onLogged()` to return home.
+- [x] Create `WaterTracker Watch App/Views/HistoryView.swift` — sorted List of today's entries (most recent first), empty state, static DateFormatter, no NavigationStack.
+- [x] Update `WaterTracker Watch App/Views/MainTrackingView.swift` — three-page TabView (Home, LogEntry, History), delete old LogPageView.
+- [x] Create `WaterTrackerTests/HydrationLogEntryTests.swift` — Codable round-trip test.
+- [x] Update `WaterTrackerTests/HydrationStoreTests.swift` — clear todayLogEntries in setUp, test entry append on success, no append on zero/negative, call-order preservation, persistence across instances, resetIfNewDay clears/preserves entries.
+- [ ] Manual verification: crown works immediately when swiping to Log with no prior tap; tapping Log returns to Home; History shows new entry at top with correct time; no stale crown focus/value when swiping between Log and History; midnight reset clears both total and history.

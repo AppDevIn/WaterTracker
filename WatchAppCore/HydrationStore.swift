@@ -19,6 +19,14 @@ final class HydrationStore: ObservableObject {
         didSet { defaults.set(cachedGoalML, forKey: AppGroupConstants.Keys.cachedGoalML) }
     }
 
+    /// Today's individual log entries (append-only, cleared on midnight reset).
+    @Published var todayLogEntries: [HydrationLogEntry] {
+        didSet {
+            let data = try? JSONEncoder().encode(todayLogEntries)
+            defaults.set(data, forKey: AppGroupConstants.Keys.todayLogEntries)
+        }
+    }
+
     // MARK: - Private
 
     private let defaults: UserDefaults
@@ -38,6 +46,16 @@ final class HydrationStore: ObservableObject {
         // Read persisted values
         self.todayTotalML = defaults.double(forKey: AppGroupConstants.Keys.todayTotalML)
         self.cachedGoalML = defaults.double(forKey: AppGroupConstants.Keys.cachedGoalML)
+
+        // Decode today's log entries. Uses try? intentionally: unlike AppGroupConstants.sharedDefaults's
+        // force-unwrap (which guards a configuration invariant), this protects transient day-scoped data
+        // where silently falling back to [] on a hypothetical schema change is a minor self-healing annoyance.
+        if let data = defaults.data(forKey: AppGroupConstants.Keys.todayLogEntries),
+           let entries = try? JSONDecoder().decode([HydrationLogEntry].self, from: data) {
+            self.todayLogEntries = entries
+        } else {
+            self.todayLogEntries = []
+        }
 
         // Default goal fallback if nothing cached yet
         if cachedGoalML == 0 {
@@ -66,9 +84,10 @@ final class HydrationStore: ObservableObject {
     /// Pure accumulation with no side effects (no WidgetKit/notification calls) - safe to
     /// call directly from tests. Ignores non-positive amounts. Returns whether it applied.
     @discardableResult
-    func addIntake(_ ml: Double) -> Bool {
+    func addIntake(_ ml: Double, at date: Date = Date()) -> Bool {
         guard ml > 0 else { return false }
         todayTotalML += ml
+        todayLogEntries.append(HydrationLogEntry(date: date, amountML: ml))
         return true
     }
 
@@ -78,6 +97,7 @@ final class HydrationStore: ObservableObject {
         let today = HydrationProgressCalculator.dayString(for: Date())
         if lastResetDate != today {
             todayTotalML = 0
+            todayLogEntries = []
             lastResetDate = today
         }
     }

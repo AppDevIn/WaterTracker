@@ -1,14 +1,22 @@
 # WaterTracker – Requirements (EARS Format)
 
-## REQ-1: Preset-Button Intake Logging with Swipe Navigation
+## REQ-1: Crown-Dial Intake Logging with Auto-Return-Home Navigation
 
 **WHEN** the user swipes left from the Home page,
-**THE SYSTEM SHALL** reveal the Log page containing preset serving-size buttons (100 mL, 250 mL, 500 mL).
+**THE SYSTEM SHALL** reveal the Log page containing a Digital Crown dial for selecting an intake amount.
 
-**WHEN** the user taps a preset amount button on the Log page,
-**THE SYSTEM SHALL** add that amount to today's total intake, persist it to UserDefaults, refresh the complication timeline, and re-evaluate notification scheduling.
+**THE SYSTEM SHALL** allow the user to rotate the Digital Crown to select an intake amount between 0 and 1000 mL in 25 mL steps.
 
-**THE SYSTEM SHALL** use a `TabView` with `.page` tab view style to provide the swipeable two-page navigation between Home and Log pages.
+**WHEN** the Log page appears,
+**THE SYSTEM SHALL** immediately focus the Digital Crown for rotation input with no prior screen tap required.
+
+**WHEN** the user taps the "Log" button with a selected amount greater than 0,
+**THE SYSTEM SHALL** add that amount to today's total intake, append a timestamped log entry, persist both to UserDefaults, refresh the complication timeline, re-evaluate notification scheduling, and navigate the user back to the Home page automatically.
+
+**WHEN** the selected amount is 0 or less,
+**THE SYSTEM SHALL** disable the "Log" button to prevent empty submissions.
+
+**THE SYSTEM SHALL** defocus the Digital Crown when the Log page disappears to prevent stale crown focus from leaking into sibling pages.
 
 ## REQ-2: HealthKit Goal Read (Never Write)
 
@@ -25,10 +33,10 @@
 
 ## REQ-3: Local-Only Intake Persistence with Midnight Reset
 
-**THE SYSTEM SHALL** persist today's total intake (`todayTotalML`) and the date of last reset (`lastResetDate`) in UserDefaults using the App Group suite `group.com.studises.WaterTracker`.
+**THE SYSTEM SHALL** persist today's total intake (`todayTotalML`), the date of last reset (`lastResetDate`), and today's individual log entries (`todayLogEntries` as JSON-encoded Data) in UserDefaults using the App Group suite `group.com.studises.WaterTracker`.
 
 **WHEN** the app enters the foreground and `lastResetDate` does not match the current calendar date,
-**THE SYSTEM SHALL** reset `todayTotalML` to zero and update `lastResetDate` to today's date.
+**THE SYSTEM SHALL** reset `todayTotalML` to zero, clear `todayLogEntries` to an empty array, and update `lastResetDate` to today's date.
 
 **THE SYSTEM SHALL NOT** store intake history beyond the current day in v1.
 
@@ -69,10 +77,27 @@
 
 **THE SYSTEM SHALL NOT** provide any unit conversion or locale-based unit selection.
 
-## REQ-7: Two-Page Swipeable v1 Scope
+## REQ-7: Three-Page Swipeable v1 Scope
 
-**THE SYSTEM SHALL** present exactly two pages via a swipeable `TabView`:
-- **Page 1 (Home)**: an animated water wave visualization showing today's progress (no interactive controls).
-- **Page 2 (Log)**: preset serving-size buttons for logging intake.
+**THE SYSTEM SHALL** present exactly three pages via a swipeable `TabView`:
+- **Page 0 (Home)**: an animated water wave visualization showing today's progress (no interactive controls).
+- **Page 1 (Log)**: a Digital Crown dial for selecting and logging intake amounts.
+- **Page 2 (History)**: a read-only list of today's individual log entries.
 
-**THE SYSTEM SHALL NOT** include settings, history, onboarding, or any navigation beyond the two-page swipeable structure in v1.
+**THE SYSTEM SHALL NOT** include settings, onboarding, or any navigation beyond the three-page swipeable structure in v1.
+
+## REQ-8: Same-Day Log History
+
+**WHEN** the user swipes left past the Log page,
+**THE SYSTEM SHALL** reveal the History page listing every intake entry logged today.
+
+**THE SYSTEM SHALL** display each entry with its logged time (short time style) and amount in mL, sorted most recent first.
+
+**THE SYSTEM SHALL** persist today's log entries as a JSON-encoded array in the shared App Group UserDefaults store.
+
+**WHEN** the midnight reset occurs (per REQ-3),
+**THE SYSTEM SHALL** clear all log entries alongside the daily total.
+
+**THE SYSTEM SHALL** display an empty state ("No logs yet") when no entries have been logged today.
+
+**THE SYSTEM SHALL NOT** provide multi-day history or any history beyond the current calendar day in v1.
