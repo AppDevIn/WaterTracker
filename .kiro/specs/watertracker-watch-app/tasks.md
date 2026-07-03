@@ -142,3 +142,19 @@ Each task is a discrete unit of work an engineer or AI agent can execute in orde
 - [x] Create `WaterTrackerTests/HydrationLogEntryTests.swift` — Codable round-trip test.
 - [x] Update `WaterTrackerTests/HydrationStoreTests.swift` — clear todayLogEntries in setUp, test entry append on success, no append on zero/negative, call-order preservation, persistence across instances, resetIfNewDay clears/preserves entries.
 - [ ] Manual verification: crown works immediately when swiping to Log with no prior tap; tapping Log returns to Home; History shows new entry at top with correct time; no stale crown focus/value when swiping between Log and History; midnight reset clears both total and history.
+
+---
+
+## Task 9: Goal-Reached Celebration
+
+**Satisfies**: REQ-1 (goal-reached celebration visual + haptic)
+
+- [x] Add `static func justReachedGoal(previousML:currentML:goalML:) -> Bool` to `Shared/HydrationProgressCalculator.swift` — pure-logic helper, returns true only on below→at/above transition, false if goal ≤ 0.
+- [x] Add `@Published var justReachedGoalToday: Bool` (transient, non-persisted) to `WatchAppCore/HydrationStore.swift`.
+- [x] Update `addIntake(_:at:)` to set `justReachedGoalToday = true` when `justReachedGoal(...)` detects the crossing.
+- [x] Add `acknowledgeCelebration()` method to clear the flag.
+- [x] Add `showCelebration: Bool` parameter to `WaterWaveView` with `CelebrationSparkleOverlay` (SF Symbol `sparkle` particles, animated scale/rotation/opacity).
+- [x] Wire in `MainTrackingView`: pass `store.justReachedGoalToday` to `WaterWaveView`, use `.task(id:)` to play `WKInterfaceDevice.current().play(.success)` haptic and auto-dismiss after 2.5s.
+- [x] Add `justReachedGoal` unit tests to `WaterTrackerTests/HydrationProgressCalculatorTests.swift`.
+- [x] Add celebration flag tests to `WaterTrackerTests/HydrationStoreTests.swift` (via `addIntake`, no WidgetKit/notification side effects).
+- [ ] Manual verification: log enough to cross the goal, confirm sparkle + haptic fire once; log again while already at/above goal, confirm no re-trigger; advance past midnight and log to a fresh goal-crossing, confirm it fires again for the new day.

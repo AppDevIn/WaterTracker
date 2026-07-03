@@ -89,4 +89,47 @@ final class HydrationProgressCalculatorTests: XCTestCase {
         let result = HydrationProgressCalculator.progressFraction(currentML: 2000, goalML: 2000)
         XCTAssertEqual(result, 1.0)
     }
+
+    // MARK: - justReachedGoal()
+
+    func testJustReachedGoalTrueOnExactCrossing() {
+        let result = HydrationProgressCalculator.justReachedGoal(previousML: 1800, currentML: 2000, goalML: 2000)
+        XCTAssertTrue(result)
+    }
+
+    func testJustReachedGoalTrueWhenOvershooting() {
+        let result = HydrationProgressCalculator.justReachedGoal(previousML: 1900, currentML: 2500, goalML: 2000)
+        XCTAssertTrue(result)
+    }
+
+    func testJustReachedGoalFalseWhenAlreadyAtGoal() {
+        let result = HydrationProgressCalculator.justReachedGoal(previousML: 2000, currentML: 2250, goalML: 2000)
+        XCTAssertFalse(result, "should not re-trigger when already at goal before the log")
+    }
+
+    func testJustReachedGoalFalseWhenAlreadyAboveGoal() {
+        let result = HydrationProgressCalculator.justReachedGoal(previousML: 2500, currentML: 2750, goalML: 2000)
+        XCTAssertFalse(result, "should not re-trigger when already above goal")
+    }
+
+    func testJustReachedGoalFalseWhenStillBelowGoal() {
+        let result = HydrationProgressCalculator.justReachedGoal(previousML: 500, currentML: 750, goalML: 2000)
+        XCTAssertFalse(result, "should not trigger when still below goal")
+    }
+
+    func testJustReachedGoalFalseWhenGoalIsZero() {
+        let result = HydrationProgressCalculator.justReachedGoal(previousML: 0, currentML: 250, goalML: 0)
+        XCTAssertFalse(result, "should not trigger with zero goal")
+    }
+
+    func testJustReachedGoalFalseWhenGoalIsNegative() {
+        let result = HydrationProgressCalculator.justReachedGoal(previousML: 0, currentML: 250, goalML: -500)
+        XCTAssertFalse(result, "should not trigger with negative goal")
+    }
+
+    func testJustReachedGoalExactlyAtGoalBoundary() {
+        // Previous is just below by 0.01 mL, current equals goal exactly
+        let result = HydrationProgressCalculator.justReachedGoal(previousML: 1999.99, currentML: 2000.0, goalML: 2000)
+        XCTAssertTrue(result)
+    }
 }

@@ -19,6 +19,11 @@ final class HydrationStore: ObservableObject {
         didSet { defaults.set(cachedGoalML, forKey: AppGroupConstants.Keys.cachedGoalML) }
     }
 
+    /// Transient (non-persisted) flag indicating the user just crossed the daily goal
+    /// with the most recent log. The UI reads this to trigger a one-shot celebration
+    /// effect, then calls `acknowledgeCelebration()` to clear it.
+    @Published var justReachedGoalToday: Bool = false
+
     /// Today's individual log entries (append-only, cleared on midnight reset).
     @Published var todayLogEntries: [HydrationLogEntry] {
         didSet {
@@ -90,9 +95,19 @@ final class HydrationStore: ObservableObject {
     @discardableResult
     func addIntake(_ ml: Double, at date: Date = Date()) -> Bool {
         guard ml > 0 else { return false }
+        let previousML = todayTotalML
         todayTotalML += ml
         todayLogEntries.append(HydrationLogEntry(date: date, amountML: ml))
+        // Check if this specific intake crossed the goal for the first time today
+        if HydrationProgressCalculator.justReachedGoal(previousML: previousML, currentML: todayTotalML, goalML: cachedGoalML) {
+            justReachedGoalToday = true
+        }
         return true
+    }
+
+    /// Clears the celebration flag after the UI has shown the celebration effect.
+    func acknowledgeCelebration() {
+        justReachedGoalToday = false
     }
 
     /// Resets today's total to zero if the calendar day has changed since the last reset.

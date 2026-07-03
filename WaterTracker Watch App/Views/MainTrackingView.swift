@@ -1,4 +1,5 @@
 import SwiftUI
+import WatchKit
 
 /// Three-page swipeable layout: Home (water wave), Log (crown dial), History (today's entries).
 struct MainTrackingView: View {
@@ -16,7 +17,8 @@ struct MainTrackingView: View {
                     goalML: store.cachedGoalML
                 ),
                 currentML: store.todayTotalML,
-                goalML: store.cachedGoalML
+                goalML: store.cachedGoalML,
+                showCelebration: store.justReachedGoalToday
             )
             .tag(0)
 
@@ -37,6 +39,15 @@ struct MainTrackingView: View {
                 currentML: store.todayTotalML,
                 goal: store.cachedGoalML
             )
+        }
+        .task(id: store.justReachedGoalToday) {
+            guard store.justReachedGoalToday else { return }
+            // Play success haptic once when celebration triggers
+            WKInterfaceDevice.current().play(.success)
+            // Auto-clear after the sparkle animation finishes (3 repeats x 0.7s x
+            // autoreverse ~= 4.2s) so it isn't cut off mid-fade.
+            try? await Task.sleep(nanoseconds: 4_300_000_000)
+            store.acknowledgeCelebration()
         }
     }
 }

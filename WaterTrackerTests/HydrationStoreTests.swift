@@ -230,4 +230,55 @@ final class HydrationStoreTests: XCTestCase {
         let today = HydrationProgressCalculator.dayString(for: Date())
         XCTAssertEqual(storedDate, today)
     }
+
+    // MARK: - Goal-reached celebration flag (via addIntake, which is side-effect-free)
+
+    func testAddIntakeSetsJustReachedGoalTodayWhenCrossingGoal() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+        defaults.set(1800.0, forKey: AppGroupConstants.Keys.todayTotalML)
+        defaults.set(2000.0, forKey: AppGroupConstants.Keys.cachedGoalML)
+
+        let store = HydrationStore()
+        XCTAssertFalse(store.justReachedGoalToday)
+
+        store.addIntake(250)  // 1800 + 250 = 2050 >= 2000
+        XCTAssertTrue(store.justReachedGoalToday, "should be true after crossing the goal")
+    }
+
+    func testAddIntakeDoesNotSetFlagWhenAlreadyAboveGoal() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+        defaults.set(2100.0, forKey: AppGroupConstants.Keys.todayTotalML)
+        defaults.set(2000.0, forKey: AppGroupConstants.Keys.cachedGoalML)
+
+        let store = HydrationStore()
+        store.addIntake(250)  // 2100 + 250 = 2350, but was already above 2000
+        XCTAssertFalse(store.justReachedGoalToday, "should not re-trigger when already above goal")
+    }
+
+    func testAddIntakeDoesNotSetFlagWhenStillBelowGoal() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+        defaults.set(500.0, forKey: AppGroupConstants.Keys.todayTotalML)
+        defaults.set(2000.0, forKey: AppGroupConstants.Keys.cachedGoalML)
+
+        let store = HydrationStore()
+        store.addIntake(250)  // 500 + 250 = 750, still below 2000
+        XCTAssertFalse(store.justReachedGoalToday)
+    }
+
+    func testAcknowledgeCelebrationClearsFlag() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+        defaults.set(1900.0, forKey: AppGroupConstants.Keys.todayTotalML)
+        defaults.set(2000.0, forKey: AppGroupConstants.Keys.cachedGoalML)
+
+        let store = HydrationStore()
+        store.addIntake(250)  // crosses goal
+        XCTAssertTrue(store.justReachedGoalToday)
+
+        store.acknowledgeCelebration()
+        XCTAssertFalse(store.justReachedGoalToday, "acknowledge should clear the flag")
+    }
 }

@@ -135,6 +135,14 @@ A simple `List` over `store.todayLogEntries.sorted { $0.date > $1.date }` showin
 
 Uses `TimelineView(.animation)` driving a `Canvas` that draws two overlapping sine-wave-based liquid surfaces. The wave phase is derived from `timeline.date.timeIntervalSinceReferenceDate`, eliminating the need for `@State` timers. Water level height equals the progress fraction of the container height. A `RoundedRectangle` clip shape fits the watch screen, and a centred text overlay shows current/goal mL via `MLFormatter`.
 
+An optional `showCelebration: Bool` parameter (default `false`) enables a sparkle overlay — a handful of `Image(systemName: "sparkle")` particles animated with scale, rotation, and opacity using `.animation(.easeInOut.repeatCount(3, autoreverses: true))`. The overlay is controlled by the parent via `store.justReachedGoalToday`.
+
+### Goal-Reached Celebration State
+
+`HydrationStore.justReachedGoalToday` is a transient (non-persisted, in-memory only) `@Published` flag. `addIntake(_:)` sets it to `true` when `HydrationProgressCalculator.justReachedGoal(previousML:currentML:goalML:)` detects the exact below→at/above transition. `MainTrackingView` uses `.task(id: store.justReachedGoalToday)` to play `WKInterfaceDevice.current().play(.success)` once, wait 2.5 seconds, then call `store.acknowledgeCelebration()` to clear the flag — ensuring the sparkle overlay renders exactly once per goal crossing per day.
+
+`HydrationProgressCalculator.justReachedGoal(previousML:currentML:goalML:)` is the pure-logic helper in `Shared/` that guards: goalML > 0, previousML < goalML, currentML >= goalML. It lives alongside `progressFraction` as framework-free testable logic shared between targets.
+
 ### Navigation
 
 A `TabView` with `.page` tab view style provides the standard watchOS swipe-between-pages pattern. Home (index 0) is shown by default. Swiping left reveals the Log page (index 1). Swiping further left reveals the History page (index 2). After logging, the app auto-returns to Home.

@@ -13,6 +13,13 @@
 **WHEN** the user taps the "Log" button with a selected amount greater than 0,
 **THE SYSTEM SHALL** add that amount to today's total intake, append a timestamped log entry, persist both to UserDefaults, refresh the complication timeline, re-evaluate notification scheduling, and navigate the user back to the Home page automatically.
 
+**WHEN** the user's total intake transitions from below-goal to at-or-above-goal as a result of logging intake,
+**THE SYSTEM SHALL** trigger a one-shot visual celebration (sparkle/shimmer overlay on the Home page water wave) and a success haptic (`WKInterfaceDevice.current().play(.success)`), lasting approximately 2.5 seconds before automatically clearing.
+
+**THE SYSTEM SHALL NOT** re-trigger the celebration on subsequent logs once the goal has already been met for the current day (only the exact crossing triggers it).
+
+**THE SYSTEM SHALL NOT** trigger the celebration if the daily goal is zero or negative.
+
 **WHEN** the selected amount is 0 or less,
 **THE SYSTEM SHALL** disable the "Log" button to prevent empty submissions.
 

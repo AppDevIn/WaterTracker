@@ -13,6 +13,9 @@ struct WaterWaveView: View {
     /// Daily goal in millilitres.
     let goalML: Double
 
+    /// When true, a brief sparkle celebration overlay is shown (goal just reached).
+    var showCelebration: Bool = false
+
     var body: some View {
         TimelineView(.animation) { timeline in
             let phase = timeline.date.timeIntervalSinceReferenceDate
@@ -62,6 +65,11 @@ struct WaterWaveView: View {
                 }
                 .shadow(color: .black.opacity(0.4), radius: 2, x: 0, y: 1)
             }
+            .overlay {
+                if showCelebration {
+                    CelebrationSparkleOverlay()
+                }
+            }
         }
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -99,6 +107,53 @@ struct WaterWaveView: View {
             path.addLine(to: CGPoint(x: 0, y: size.height))
             path.closeSubpath()
         }
+    }
+}
+
+// MARK: - Celebration Sparkle Overlay
+
+/// A brief animated sparkle effect using simple SwiftUI primitives.
+/// Renders a handful of small sparkle particles that fade in/out with random offsets.
+private struct CelebrationSparkleOverlay: View {
+
+    @State private var animate = false
+
+    /// Fixed particle positions (normalised 0…1 within container) for deterministic layout.
+    private let particles: [(x: Double, y: Double, delay: Double)] = [
+        (0.2, 0.3, 0.0),
+        (0.75, 0.25, 0.1),
+        (0.5, 0.15, 0.2),
+        (0.3, 0.6, 0.15),
+        (0.8, 0.55, 0.05),
+        (0.15, 0.8, 0.25),
+        (0.65, 0.75, 0.12),
+        (0.45, 0.45, 0.08),
+    ]
+
+    var body: some View {
+        GeometryReader { geo in
+            ForEach(0..<particles.count, id: \.self) { index in
+                let p = particles[index]
+                Image(systemName: "sparkle")
+                    .font(.system(size: 10))
+                    .foregroundColor(.yellow)
+                    .opacity(animate ? 1.0 : 0.0)
+                    .scaleEffect(animate ? 1.2 : 0.3)
+                    .rotationEffect(.degrees(animate ? 30 : -30))
+                    .position(
+                        x: geo.size.width * p.x,
+                        y: geo.size.height * p.y
+                    )
+                    .animation(
+                        .easeInOut(duration: 0.7)
+                            .repeatCount(3, autoreverses: true)
+                            .delay(p.delay),
+                        value: animate
+                    )
+            }
+        }
+        .allowsHitTesting(false)
+        .onAppear { animate = true }
     }
 }
 

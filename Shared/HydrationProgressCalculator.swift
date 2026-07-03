@@ -36,4 +36,17 @@ enum HydrationProgressCalculator {
         guard goalML > 0 else { return 0 }
         return min(max(currentML / goalML, 0), 1)
     }
+
+    /// Returns true only on the exact transition from below-goal to at-or-above-goal.
+    /// Used to trigger a one-shot celebration when the user's latest log crosses the daily goal.
+    ///
+    /// - Parameters:
+    ///   - previousML: Total intake before the latest log (must have been below goal).
+    ///   - currentML: Total intake after the latest log (must be at or above goal).
+    ///   - goalML: Daily goal in mL. Must be positive; returns false for zero/negative goals.
+    /// - Returns: `true` if this specific intake caused the goal to be reached for the first time.
+    static func justReachedGoal(previousML: Double, currentML: Double, goalML: Double) -> Bool {
+        guard goalML > 0 else { return false }
+        return previousML < goalML && currentML >= goalML
+    }
 }
