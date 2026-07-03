@@ -20,11 +20,46 @@ final class NotificationScheduler {
 
     private init() {}
 
+    // MARK: - Category & Actions
+
+    /// Notification category identifier for hydration reminders.
+    static let categoryIdentifier = "HYDRATION_REMINDER"
+
+    /// Action identifiers for the actionable notification buttons.
+    static let actionLog250 = "LOG_250"
+    static let actionSnooze30 = "SNOOZE_30"
+    static let actionNotNow = "NOT_NOW"
+
     // MARK: - Authorization
 
-    /// Requests notification permission for alerts and sounds.
+    /// Requests notification permission for alerts and sounds, and registers the
+    /// actionable notification category with Log / Snooze / Not now buttons.
     /// Returns `true` if granted, `false` otherwise.
     func requestAuthorization() async -> Bool {
+        // Register the actionable category (idempotent — safe to call every launch)
+        let logAction = UNNotificationAction(
+            identifier: Self.actionLog250,
+            title: "Log 250 mL",
+            options: []
+        )
+        let snoozeAction = UNNotificationAction(
+            identifier: Self.actionSnooze30,
+            title: "Snooze 30 min",
+            options: []
+        )
+        let notNowAction = UNNotificationAction(
+            identifier: Self.actionNotNow,
+            title: "Not now",
+            options: [.destructive]
+        )
+        let category = UNNotificationCategory(
+            identifier: Self.categoryIdentifier,
+            actions: [logAction, snoozeAction, notNowAction],
+            intentIdentifiers: [],
+            options: []
+        )
+        center.setNotificationCategories([category])
+
         do {
             let granted = try await center.requestAuthorization(options: [.alert, .sound])
             return granted
@@ -76,6 +111,7 @@ final class NotificationScheduler {
             ? "You're behind on your water goal — dial in some water?"
             : "Time for a quick water check-in?"
         content.sound = .default
+        content.categoryIdentifier = Self.categoryIdentifier
 
         for (index, delay) in delays.enumerated() {
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
@@ -83,6 +119,26 @@ final class NotificationScheduler {
             let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
             try? await center.add(request)
         }
+    }
+
+    // MARK: - Snooze
+
+    /// Schedules a single one-off snooze reminder 30 minutes from now.
+    /// Called by `NotificationActionHandler` when the user taps "Snooze 30 min".
+    func scheduleSnoozeReminder() async {
+        let content = UNMutableNotificationContent()
+        content.title = "Stay hydrated"
+        content.body = "Your snoozed reminder — time to drink some water?"
+        content.sound = .default
+        content.categoryIdentifier = Self.categoryIdentifier
+
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1800, repeats: false)
+        let request = UNNotificationRequest(
+            identifier: "\(identifierPrefix)snooze",
+            content: content,
+            trigger: trigger
+        )
+        try? await center.add(request)
     }
 
     // MARK: - Debug

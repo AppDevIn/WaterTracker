@@ -7,6 +7,15 @@ import WidgetKit
 @MainActor
 final class HydrationStore: ObservableObject {
 
+    /// The single instance production code should use, so the live SwiftUI view hierarchy
+    /// and the notification-action delegate (WatchAppCore/NotificationActionHandler.swift)
+    /// observe and mutate the exact same object rather than two instances that both write
+    /// the same UserDefaults keys but never see each other's in-memory changes - which was
+    /// a real data-loss bug (a later crown-dial log from a stale instance would silently
+    /// overwrite a notification-action log). `init()` stays public/unrestricted so tests and
+    /// SwiftUI previews can still construct isolated throwaway instances as before.
+    static let shared = HydrationStore()
+
     // MARK: - Published Properties
 
     /// Today's total water intake in millilitres.

@@ -81,6 +81,11 @@
 
 **Known limitation (v1)**: reminders will not fire on days the app is never opened, since scheduling is foreground/log-triggered only, not a guaranteed background task.
 
+**THE SYSTEM SHALL** present three actionable notification buttons on every hydration reminder (category `HYDRATION_REMINDER`):
+- **"Log 250 mL"** — logs 250 mL via the same `logIntake` path as manual logging (persists, updates complication, reschedules reminders).
+- **"Snooze 30 min"** — schedules a single additional reminder 30 minutes from now with the same action buttons.
+- **"Not now"** (destructive style) — dismisses the notification with no further action.
+
 ## REQ-6: Millilitre-Only Units
 
 **THE SYSTEM SHALL** display all volume quantities as integer millilitres followed by the literal suffix " mL".

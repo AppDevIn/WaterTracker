@@ -340,4 +340,26 @@ final class HydrationStoreTests: XCTestCase {
         let store = HydrationStore()
         XCTAssertFalse(store.isGoalManuallySet)
     }
+
+    // MARK: - shared singleton
+
+    func testSharedReturnsSameInstanceEveryTime() {
+        // Production code (WaterTrackerApp's @StateObject and NotificationActionHandler's
+        // LOG_250 handler) must observe/mutate the exact same object, or a notification-action
+        // log can be silently lost when the live UI's separate instance later overwrites it.
+        XCTAssertTrue(HydrationStore.shared === HydrationStore.shared)
+    }
+
+    func testMutatingSharedIsVisibleThroughSharedElsewhere() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+        HydrationStore.shared.todayTotalML = 0
+
+        HydrationStore.shared.addIntake(250)
+
+        // A second reference to `.shared` (simulating a different call site, e.g. the
+        // notification delegate vs. the app's @StateObject) must see the same mutation,
+        // since it's literally the same object - not just the same persisted UserDefaults value.
+        XCTAssertEqual(HydrationStore.shared.todayTotalML, 250)
+    }
 }

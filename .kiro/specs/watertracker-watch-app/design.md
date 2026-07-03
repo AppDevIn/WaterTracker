@@ -230,3 +230,15 @@ final class NotificationScheduler {
 ### Known v1 Limitation
 
 If the app is never opened on a given day, no reminders fire (scheduling is foreground-triggered, not a guaranteed background task). Documented and accepted for v1.
+
+### Actionable Notification Buttons
+
+Every hydration reminder uses the `HYDRATION_REMINDER` notification category registered at launch via `NotificationScheduler.requestAuthorization()`. Three actions are attached:
+
+| Action ID | Title | Behaviour |
+|-----------|-------|-----------|
+| `LOG_250` | Log 250 mL | Instantiates `HydrationStore`, calls `logIntake(250)` (full persist + complication + reschedule path) |
+| `SNOOZE_30` | Snooze 30 min | Calls `NotificationScheduler.shared.scheduleSnoozeReminder()` — a single 1800s one-off trigger with the same category |
+| `NOT_NOW` | Not now | No-op (destructive style, just dismisses) |
+
+`NotificationActionHandler` (`WatchAppCore/NotificationActionHandler.swift`) is a `@MainActor` singleton conforming to `UNUserNotificationCenterDelegate`. It is set as the delegate in `WaterTrackerApp.init()` before any notification can arrive. It also implements `willPresent` to show banners when the app is in the foreground.

@@ -1,10 +1,17 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct WaterTrackerApp: App {
 
-    @StateObject private var store = HydrationStore()
+    @StateObject private var store = HydrationStore.shared
     @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        // Set the notification action delegate as early as possible so it's
+        // ready before any notification response could be delivered.
+        UNUserNotificationCenter.current().delegate = NotificationActionHandler.shared
+    }
 
     var body: some Scene {
         WindowGroup {
