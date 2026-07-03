@@ -304,4 +304,59 @@ final class ReminderSchedulingTests: XCTestCase {
         let result = ReminderScheduling.upcomingReminderDelays(currentML: 500, goalML: 2000, lastLogDate: lastLogDate, now: now, wakeHour: 8, sleepHour: 22, calendar: calendar)
         XCTAssertEqual(result.first, 2700)
     }
+
+    // MARK: - paceStatusDescription
+
+    func testPaceStatusDescriptionNilWhenGoalMet() {
+        let calendar = fixedCalendar()
+        let now = date(hour: 15, minute: 0, calendar: calendar)
+        let result = ReminderScheduling.paceStatusDescription(currentML: 2000, goalML: 2000, now: now, calendar: calendar)
+        XCTAssertNil(result)
+    }
+
+    func testPaceStatusDescriptionNilWhenGoalExceeded() {
+        let calendar = fixedCalendar()
+        let now = date(hour: 15, minute: 0, calendar: calendar)
+        let result = ReminderScheduling.paceStatusDescription(currentML: 2500, goalML: 2000, now: now, calendar: calendar)
+        XCTAssertNil(result)
+    }
+
+    func testPaceStatusDescriptionNilWhenGoalZero() {
+        let calendar = fixedCalendar()
+        let now = date(hour: 15, minute: 0, calendar: calendar)
+        let result = ReminderScheduling.paceStatusDescription(currentML: 500, goalML: 0, now: now, calendar: calendar)
+        XCTAssertNil(result)
+    }
+
+    func testPaceStatusDescriptionShowsBehindPaceWithDeficit() {
+        let calendar = fixedCalendar()
+        // At 15:00 (7h into 8-22 window), expected = 2000 * 7/14 = 1000. Behind pace with 500 (deficit = 500).
+        let now = date(hour: 15, minute: 0, calendar: calendar)
+        let result = ReminderScheduling.paceStatusDescription(currentML: 500, goalML: 2000, now: now, wakeHour: 8, sleepHour: 22, calendar: calendar)
+        XCTAssertEqual(result, "500 mL behind pace")
+    }
+
+    func testPaceStatusDescriptionShowsOnTrackWhenOnPace() {
+        let calendar = fixedCalendar()
+        // At 15:00 expected = 1000. currentML 900 is within the 200 mL grace → on pace.
+        let now = date(hour: 15, minute: 0, calendar: calendar)
+        let result = ReminderScheduling.paceStatusDescription(currentML: 900, goalML: 2000, now: now, wakeHour: 8, sleepHour: 22, calendar: calendar)
+        XCTAssertEqual(result, "On track")
+    }
+
+    func testPaceStatusDescriptionBeforeWakeHourShowsOnTrack() {
+        let calendar = fixedCalendar()
+        // Before 08:00 expectedIntake = 0, so current 0 is not behind (expected - grace = -200, not behind).
+        let now = date(hour: 6, minute: 0, calendar: calendar)
+        let result = ReminderScheduling.paceStatusDescription(currentML: 0, goalML: 2000, now: now, wakeHour: 8, sleepHour: 22, calendar: calendar)
+        XCTAssertEqual(result, "On track")
+    }
+
+    func testPaceStatusDescriptionAfterSleepHourBehindPace() {
+        let calendar = fixedCalendar()
+        // After 22:00 expected = full goalML (2000). currentML 500 → deficit = 1500.
+        let now = date(hour: 23, minute: 0, calendar: calendar)
+        let result = ReminderScheduling.paceStatusDescription(currentML: 500, goalML: 2000, now: now, wakeHour: 8, sleepHour: 22, calendar: calendar)
+        XCTAssertEqual(result, "1500 mL behind pace")
+    }
 }

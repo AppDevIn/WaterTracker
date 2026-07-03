@@ -10,7 +10,7 @@ Anyone who wears an Apple Watch and wants a frictionless way to log water intake
 
 ## Core Interaction Loop
 
-1. **Glance** – Raise wrist or tap complication. An animated floating water visualization shows today's intake vs. goal (e.g. "750 / 2000 mL") with a liquid-fill level that rises as progress increases and a continuously undulating wave surface.
+1. **Glance** – Raise wrist or tap complication. An animated floating water visualization shows today's intake vs. goal (e.g. "750 / 2000 mL") with a liquid-fill level that rises as progress increases and a continuously undulating wave surface. A small pace status caption ("On track" or "X mL behind pace") appears below the mL total, surfacing the same pace math used by the reminder system.
 2. **Swipe** – Swipe left from the Home page to reveal the Log page with a Digital Crown dial.
 3. **Dial** – Rotate the Digital Crown to select an intake amount (0–1000 mL in 25 mL steps). The crown focuses immediately on page appear with no prior tap needed.
 4. **Tap** – Tap the "Log" button to record the selected amount. The water level rises on the Home page, the complication updates, notification reminders reschedule around the new total, and the app automatically navigates back to the Home page.

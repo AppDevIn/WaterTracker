@@ -16,6 +16,9 @@ struct WaterWaveView: View {
     /// When true, a brief sparkle celebration overlay is shown (goal just reached).
     var showCelebration: Bool = false
 
+    /// Optional pace status text shown as a small caption below the mL text.
+    var paceStatusText: String? = nil
+
     var body: some View {
         TimelineView(.animation) { timeline in
             let phase = timeline.date.timeIntervalSinceReferenceDate
@@ -62,6 +65,12 @@ struct WaterWaveView: View {
                         .fontWeight(.medium)
                         .foregroundColor(.white)
                         .multilineTextAlignment(.center)
+                    if let paceStatusText {
+                        Text(paceStatusText)
+                            .font(.caption2)
+                            .foregroundColor(.white)
+                            .opacity(0.85)
+                    }
                 }
                 .shadow(color: .black.opacity(0.4), radius: 2, x: 0, y: 1)
             }

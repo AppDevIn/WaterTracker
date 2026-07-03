@@ -109,7 +109,8 @@ MainTrackingView (TabView, .page style)
 │   └── TimelineView(.animation) → Canvas
 │       ├── Wave layer 1 (cyan→blue gradient, sine-wave surface)
 │       ├── Wave layer 2 (lighter, offset phase for organic look)
-│       └── Overlay: drop.fill icon + "current / goal mL" text
+│       └── Overlay: drop.fill icon + "current / goal mL" text + optional pace status caption
+│           └── Pace status: computed via ReminderScheduling.paceStatusDescription (nil when goal met, "X mL behind pace" or "On track")
 ├── Page 1: LogEntryView (Log – Digital Crown dial entry)
 │   ├── Text("Log Water") header
 │   ├── Text showing pending amount via MLFormatter

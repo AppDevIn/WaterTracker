@@ -135,6 +135,31 @@ enum ReminderScheduling {
         }
     }
 
+    // MARK: - Pace Status Description
+
+    /// Returns a human-readable pace status string for display on the Home page.
+    /// - Returns `nil` when the goal is already met (celebration handles that state).
+    /// - Returns `"X mL behind pace"` when behind pace.
+    /// - Returns `"On track"` when on pace but below goal.
+    static func paceStatusDescription(
+        currentML: Double,
+        goalML: Double,
+        now: Date,
+        wakeHour: Int = 8,
+        sleepHour: Int = 22,
+        calendar: Calendar = .current
+    ) -> String? {
+        guard goalML > 0, currentML < goalML else { return nil }
+
+        if isBehindPace(currentML: currentML, now: now, goalML: goalML, wakeHour: wakeHour, sleepHour: sleepHour, calendar: calendar) {
+            let expected = expectedIntake(now: now, goalML: goalML, wakeHour: wakeHour, sleepHour: sleepHour, calendar: calendar)
+            let deficit = max(0, expected - currentML)
+            return "\(MLFormatter.safeInt(deficit)) mL behind pace"
+        } else {
+            return "On track"
+        }
+    }
+
     /// Computes a bounded sequence of upcoming reminder delays (seconds from `now`) covering
     /// the rest of today's waking window, so reminders keep firing even if the app is never
     /// reopened between them - a single notification firing cannot re-trigger app code to

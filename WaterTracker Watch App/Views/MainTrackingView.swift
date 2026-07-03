@@ -19,7 +19,12 @@ struct MainTrackingView: View {
                 ),
                 currentML: store.todayTotalML,
                 goalML: store.cachedGoalML,
-                showCelebration: store.justReachedGoalToday
+                showCelebration: store.justReachedGoalToday,
+                paceStatusText: ReminderScheduling.paceStatusDescription(
+                    currentML: store.todayTotalML,
+                    goalML: store.cachedGoalML,
+                    now: Date()
+                )
             )
             .tag(0)
 
