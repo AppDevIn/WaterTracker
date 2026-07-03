@@ -41,11 +41,11 @@ Each task is a discrete unit of work an engineer or AI agent can execute in orde
 
 **Satisfies**: REQ-1 (Digital Crown logging), REQ-6 (mL-only), REQ-7 (single screen)
 
-- [ ] Create `Views/HydrationRingView.swift`:
+- [x] Create `Views/HydrationRingView.swift`:
   - Accepts `progress: Double` (0.0–1.0) and `currentML: Double`, `goalML: Double`.
   - Renders a `ZStack` with background grey `Circle` stroke, foreground blue trimmed `Circle` stroke, and centre text (`"<current> / <goal> mL"`).
   - Uses `drop.fill` SF Symbol for accent.
-- [ ] Create `Views/MainTrackingView.swift`:
+- [x] Create `Views/MainTrackingView.swift`:
   - Reads `HydrationStore` from environment.
   - `@State var pendingAmountML: Double = 0`.
   - `@FocusState var crownFocused: Bool`.
@@ -54,7 +54,7 @@ Each task is a discrete unit of work an engineer or AI agent can execute in orde
   - Displays pending amount and a "Log" button.
   - On confirm: calls `store.logIntake(pendingAmountML)`, resets `pendingAmountML` to 0, triggers notification reschedule.
   - Calls `store.resetIfNewDay()` in `.onAppear`.
-- [ ] Update `WaterTrackerApp.swift` to inject `HydrationStore` into the environment and present `MainTrackingView`.
+- [x] Update `WaterTrackerApp.swift` to inject `HydrationStore` into the environment and present `MainTrackingView`.
 
 ---
 
