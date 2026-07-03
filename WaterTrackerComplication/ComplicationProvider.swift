@@ -9,15 +9,9 @@ struct ComplicationEntry: TimelineEntry {
 }
 
 /// Provides timeline entries to the WaterTracker complication by reading shared UserDefaults.
+/// Midnight-reset and progress math live in `HydrationProgressCalculator` (framework-free,
+/// unit tested) so this type only handles WidgetKit plumbing.
 struct ComplicationProvider: TimelineProvider {
-
-    private static let dayFormatter: DateFormatter = {
-        let df = DateFormatter()
-        df.dateFormat = "yyyy-MM-dd"
-        df.locale = Locale(identifier: "en_US_POSIX")
-        df.timeZone = .autoupdatingCurrent
-        return df
-    }()
 
     // MARK: - TimelineProvider
 
@@ -37,17 +31,9 @@ struct ComplicationProvider: TimelineProvider {
         let storedGoal = defaults.double(forKey: AppGroupConstants.Keys.cachedGoalML)
         let lastResetDate = defaults.string(forKey: AppGroupConstants.Keys.lastResetDate) ?? ""
 
-        // Determine today's date string (yyyy-MM-dd)
-        let todayString = Self.dayFormatter.string(from: Date())
-
         // Defensive midnight-reset check: if the stored date doesn't match today,
         // treat currentML as 0 (but do NOT write back to UserDefaults from the widget).
-        let currentML: Double
-        if lastResetDate != todayString {
-            currentML = 0
-        } else {
-            currentML = storedML
-        }
+        let currentML = HydrationProgressCalculator.displayedIntake(storedML: storedML, lastResetDay: lastResetDate)
 
         // Use cached goal, fall back to 2000 mL if not set
         let goalML = storedGoal > 0 ? storedGoal : 2000

@@ -11,7 +11,7 @@ struct MainTrackingView: View {
     var body: some View {
         VStack(spacing: 8) {
             HydrationRingView(
-                progress: min(store.todayTotalML / max(store.cachedGoalML, 1), 1.0),
+                progress: HydrationProgressCalculator.progressFraction(currentML: store.todayTotalML, goalML: store.cachedGoalML),
                 currentML: store.todayTotalML,
                 goalML: store.cachedGoalML
             )

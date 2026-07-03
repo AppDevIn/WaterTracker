@@ -19,6 +19,9 @@ build/
 .Trashes
 Thumbs.db
 
+# Claude Code session state
+.claude/
+
 # Swift Package Manager
 .build/
 Packages/

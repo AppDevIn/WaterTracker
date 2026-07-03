@@ -22,13 +22,6 @@ final class HydrationStore: ObservableObject {
     // MARK: - Private
 
     private let defaults: UserDefaults
-    private let dateFormatter: DateFormatter = {
-        let df = DateFormatter()
-        df.dateFormat = "yyyy-MM-dd"
-        df.locale = Locale(identifier: "en_US_POSIX")
-        df.timeZone = .autoupdatingCurrent
-        return df
-    }()
 
     /// The calendar date string (yyyy-MM-dd) of the last midnight reset.
     private var lastResetDate: String {
@@ -72,7 +65,7 @@ final class HydrationStore: ObservableObject {
     /// Resets today's total to zero if the calendar day has changed since the last reset.
     /// Evaluated lazily on app foreground / complication timeline generation.
     func resetIfNewDay() {
-        let today = dateFormatter.string(from: Date())
+        let today = HydrationProgressCalculator.dayString(for: Date())
         if lastResetDate != today {
             todayTotalML = 0
             lastResetDate = today

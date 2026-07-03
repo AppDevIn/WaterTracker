@@ -10,6 +10,8 @@ targets:
     platform: watchOS
     sources:
       - WaterTracker Watch App
+      - Shared
+      - WatchAppCore
     settings:
       base:
         INFOPLIST_FILE: WaterTracker Watch App/Info.plist
@@ -39,12 +41,35 @@ targets:
         CODE_SIGN_ENTITLEMENTS: WaterTrackerComplication/WaterTrackerComplication.entitlements
     sources:
       - WaterTrackerComplication
-      - path: WaterTracker Watch App/Support/AppGroupConstants.swift
-        group: Support
-      - path: WaterTracker Watch App/Support/MLFormatter.swift
-        group: Support
+      - Shared
     entitlements:
       path: WaterTrackerComplication/WaterTrackerComplication.entitlements
       properties:
         com.apple.security.application-groups:
           - group.com.studises.WaterTracker
+
+  WaterTrackerTests:
+    type: bundle.unit-test
+    platform: watchOS
+    sources:
+      - path: WaterTrackerTests
+      - Shared
+      - WatchAppCore
+    settings:
+      base:
+        SWIFT_VERSION: "5.9"
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.studises.WaterTracker.WaterTrackerTests
+
+schemes:
+  WaterTracker Watch App:
+    build:
+      targets:
+        WaterTracker Watch App: all
+        WaterTrackerComplication: all
+        WaterTrackerTests: [test]
+    test:
+      targets:
+        - WaterTrackerTests
+    run:
+      config: Debug

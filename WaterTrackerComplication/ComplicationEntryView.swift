@@ -8,8 +8,7 @@ struct ComplicationEntryView: View {
     @Environment(\.widgetFamily) var widgetFamily
 
     private var progress: Double {
-        guard entry.goalML > 0 else { return 0 }
-        return min(max(entry.currentML / entry.goalML, 0), 1)
+        HydrationProgressCalculator.progressFraction(currentML: entry.currentML, goalML: entry.goalML)
     }
 
     var body: some View {
