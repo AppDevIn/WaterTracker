@@ -16,7 +16,13 @@ enum AppGroupConstants {
     }
 
     /// Convenience accessor for the shared UserDefaults suite.
+    /// Force-unwrapped intentionally: a `nil` here means the App Group entitlement is
+    /// missing/misconfigured, in which case the watch app and complication would silently
+    /// write to separate stores and never share data - fail loudly instead.
     static var sharedDefaults: UserDefaults {
-        UserDefaults(suiteName: suiteName) ?? .standard
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            fatalError("App Group '\(suiteName)' is not configured - check entitlements.")
+        }
+        return defaults
     }
 }

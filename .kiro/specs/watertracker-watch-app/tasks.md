@@ -62,12 +62,12 @@ Each task is a discrete unit of work an engineer or AI agent can execute in orde
 
 **Satisfies**: REQ-2 (HealthKit goal read, never write)
 
-- [ ] Create `Services/HealthKitGoalService.swift`:
+- [x] Create `Services/HealthKitGoalService.swift`:
   - `func requestAuthorization() async` — requests read-only access for `HKQuantityType(.dietaryWater)`, `toShare: []`.
   - `func fetchGoal() async -> Double` — queries 14-day rolling average of daily dietary water totals, rounds to nearest 250 mL, returns result. Falls back to 2000 mL if denied/no data/error.
   - Caches result into `cachedGoalML` in shared UserDefaults.
-- [ ] Integrate into app startup: call `requestAuthorization()` then `fetchGoal()` on first launch / foreground, update `HydrationStore.cachedGoalML`.
-- [ ] Add `#if DEBUG` seeding helper that writes sample `dietaryWater` quantities to HealthKit for Simulator testing.
+- [x] Integrate into app startup: call `requestAuthorization()` then `fetchGoal()` on first launch / foreground, update `HydrationStore.cachedGoalML`.
+- [x] Add `#if DEBUG` seeding helper that writes sample `dietaryWater` quantities to HealthKit for Simulator testing.
 
 ---
 

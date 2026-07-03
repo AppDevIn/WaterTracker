@@ -4,5 +4,7 @@
 <dict>
 	<key>WKWatchOnly</key>
 	<true/>
+	<key>NSHealthShareUsageDescription</key>
+	<string>WaterTracker reads your hydration goal from the Health app to show progress toward it.</string>
 </dict>
 </plist>

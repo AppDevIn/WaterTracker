@@ -16,7 +16,7 @@ struct MainTrackingView: View {
                 goalML: store.cachedGoalML
             )
 
-            Text("Add \(MLFormatter.formatted(pendingAmountML))")
+            Text("Add \(MLFormatter.formatted(max(0, pendingAmountML)))")
                 .font(.body)
                 .foregroundColor(pendingAmountML > 0 ? .primary : .secondary)
 

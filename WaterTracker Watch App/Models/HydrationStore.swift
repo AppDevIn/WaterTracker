@@ -24,7 +24,7 @@ final class HydrationStore: ObservableObject {
         let df = DateFormatter()
         df.dateFormat = "yyyy-MM-dd"
         df.locale = Locale(identifier: "en_US_POSIX")
-        df.timeZone = .current
+        df.timeZone = .autoupdatingCurrent
         return df
     }()
 
