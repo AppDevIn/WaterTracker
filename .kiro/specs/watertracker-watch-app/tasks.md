@@ -8,17 +8,17 @@ Each task is a discrete unit of work an engineer or AI agent can execute in orde
 
 **Satisfies**: All requirements (project foundation)
 
-- [ ] Create `project.yml` at repo root defining:
+- [x] Create `project.yml` at repo root defining:
   - Project name `WaterTracker`, watchOS 9.0 deployment target.
   - Target `WaterTracker Watch App`: watchOS application, SwiftUI lifecycle, `WKWatchOnly = YES`, bundle ID `com.studises.WaterTracker`, HealthKit + App Group entitlements.
   - Target `WaterTrackerComplication`: Widget Extension, bundle ID `com.studises.WaterTracker.WaterTrackerComplication`, App Group entitlement, embedded in watch app.
   - App Group: `group.com.studises.WaterTracker` for both targets.
-- [ ] Create entitlements files for both targets (`WaterTracker Watch App.entitlements`, `WaterTrackerComplication.entitlements`).
-- [ ] Create minimal `Info.plist` for the watch app target with `WKWatchOnly = YES`.
-- [ ] Create stub `WaterTrackerApp.swift` (`@main` struct with empty `WindowGroup`).
-- [ ] Create stub `WaterTrackerComplicationBundle.swift` (`@main` WidgetBundle).
-- [ ] Add `.gitignore` entry for `*.xcodeproj` and standard Xcode ignores.
-- [ ] Run `xcodegen generate` and verify `.xcodeproj` is produced without errors.
+- [x] Create entitlements files for both targets (`WaterTracker Watch App.entitlements`, `WaterTrackerComplication.entitlements`).
+- [x] Create minimal `Info.plist` for the watch app target with `WKWatchOnly = YES`.
+- [x] Create stub `WaterTrackerApp.swift` (`@main` struct with empty `WindowGroup`).
+- [x] Create stub `WaterTrackerComplicationBundle.swift` (`@main` WidgetBundle).
+- [x] Add `.gitignore` entry for `*.xcodeproj` and standard Xcode ignores.
+- [x] Run `xcodegen generate` and verify `.xcodeproj` is produced without errors.
 
 ---
 

@@ -1,0 +1,45 @@
+name: WaterTracker
+options:
+  bundleIdPrefix: com.studises
+  deploymentTarget:
+    watchOS: "9.0"
+
+targets:
+  WaterTracker Watch App:
+    type: application
+    platform: watchOS
+    sources:
+      - WaterTracker Watch App
+    settings:
+      base:
+        INFOPLIST_FILE: WaterTracker Watch App/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.studises.WaterTracker
+        SWIFT_VERSION: "5.9"
+        CODE_SIGN_ENTITLEMENTS: WaterTracker Watch App/WaterTracker Watch App.entitlements
+        WK_WATCH_ONLY: YES
+    entitlements:
+      path: WaterTracker Watch App/WaterTracker Watch App.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        com.apple.security.application-groups:
+          - group.com.studises.WaterTracker
+    dependencies:
+      - target: WaterTrackerComplication
+        embed: true
+
+  WaterTrackerComplication:
+    type: app-extension
+    platform: watchOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.studises.WaterTracker.WaterTrackerComplication
+        SWIFT_VERSION: "5.9"
+        CODE_SIGN_ENTITLEMENTS: WaterTrackerComplication/WaterTrackerComplication.entitlements
+    sources:
+      - WaterTrackerComplication
+    entitlements:
+      path: WaterTrackerComplication/WaterTrackerComplication.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.studises.WaterTracker
