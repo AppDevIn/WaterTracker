@@ -11,6 +11,14 @@ struct ComplicationEntry: TimelineEntry {
 /// Provides timeline entries to the WaterTracker complication by reading shared UserDefaults.
 struct ComplicationProvider: TimelineProvider {
 
+    private static let dayFormatter: DateFormatter = {
+        let df = DateFormatter()
+        df.dateFormat = "yyyy-MM-dd"
+        df.locale = Locale(identifier: "en_US_POSIX")
+        df.timeZone = .autoupdatingCurrent
+        return df
+    }()
+
     // MARK: - TimelineProvider
 
     func placeholder(in context: Context) -> ComplicationEntry {
@@ -30,10 +38,7 @@ struct ComplicationProvider: TimelineProvider {
         let lastResetDate = defaults.string(forKey: AppGroupConstants.Keys.lastResetDate) ?? ""
 
         // Determine today's date string (yyyy-MM-dd)
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.timeZone = .current
-        let todayString = formatter.string(from: Date())
+        let todayString = Self.dayFormatter.string(from: Date())
 
         // Defensive midnight-reset check: if the stored date doesn't match today,
         // treat currentML as 0 (but do NOT write back to UserDefaults from the widget).

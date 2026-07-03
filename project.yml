@@ -33,6 +33,7 @@ targets:
     platform: watchOS
     settings:
       base:
+        INFOPLIST_FILE: WaterTrackerComplication/Info.plist
         PRODUCT_BUNDLE_IDENTIFIER: com.studises.WaterTracker.WaterTrackerComplication
         SWIFT_VERSION: "5.9"
         CODE_SIGN_ENTITLEMENTS: WaterTrackerComplication/WaterTrackerComplication.entitlements

@@ -46,9 +46,9 @@ struct MainTrackingView: View {
         .onAppear {
             crownFocused = true
             store.resetIfNewDay()
-            Task {
-                await NotificationScheduler.shared.refreshForCurrentProgress(currentML: store.todayTotalML, goal: store.cachedGoalML)
-            }
+        }
+        .task {
+            await NotificationScheduler.shared.refreshForCurrentProgress(currentML: store.todayTotalML, goal: store.cachedGoalML)
         }
     }
 }

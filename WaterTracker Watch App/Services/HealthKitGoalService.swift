@@ -29,7 +29,10 @@ final class HealthKitGoalService {
     // MARK: - Authorization
 
     /// Requests read-only HealthKit authorization for dietary water.
-    /// Returns `true` if authorization succeeded, `false` if denied or unavailable.
+    /// Returns `true` if the authorization request completed without a system-level error.
+    /// HealthKit intentionally never reveals whether the user actually granted or denied
+    /// access (privacy by design), so `true` does NOT mean access was granted - `fetchGoal()`
+    /// always falls back gracefully regardless of the real authorization outcome.
     func requestAuthorization() async -> Bool {
         guard HKHealthStore.isHealthDataAvailable() else {
             return false

@@ -4,6 +4,7 @@ import WidgetKit
 
 /// Observable persistence layer for daily hydration tracking.
 /// Stores data in the shared App Group UserDefaults so the complication can also read it.
+@MainActor
 final class HydrationStore: ObservableObject {
 
     // MARK: - Published Properties
