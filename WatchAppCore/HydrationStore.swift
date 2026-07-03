@@ -38,6 +38,18 @@ final class HydrationStore: ObservableObject {
         }
     }
 
+    /// Timestamp of the most recent water intake log today.
+    /// Nil means no log has been recorded yet today (cleared on midnight reset).
+    @Published var lastLogDate: Date? {
+        didSet {
+            if let date = lastLogDate {
+                defaults.set(date.timeIntervalSince1970, forKey: AppGroupConstants.Keys.lastLogDate)
+            } else {
+                defaults.removeObject(forKey: AppGroupConstants.Keys.lastLogDate)
+            }
+        }
+    }
+
     // MARK: - Private
 
     private let defaults: UserDefaults
@@ -69,6 +81,10 @@ final class HydrationStore: ObservableObject {
             self.todayLogEntries = []
         }
 
+        // Restore last log date (0 means absent/never logged today)
+        let storedTimestamp = defaults.double(forKey: AppGroupConstants.Keys.lastLogDate)
+        self.lastLogDate = storedTimestamp > 0 ? Date(timeIntervalSince1970: storedTimestamp) : nil
+
         // Default goal fallback if nothing cached yet
         if cachedGoalML == 0 {
             cachedGoalML = 2000
@@ -87,9 +103,10 @@ final class HydrationStore: ObservableObject {
 
         WidgetCenter.shared.reloadAllTimelines()
 
-        // Reschedule/clear notifications based on new progress
+        // Reschedule/clear notifications based on new progress and pace
+        let logDate = lastLogDate
         Task {
-            await NotificationScheduler.shared.refreshForCurrentProgress(currentML: todayTotalML, goal: cachedGoalML)
+            await NotificationScheduler.shared.refreshForCurrentProgress(currentML: todayTotalML, goal: cachedGoalML, lastLogDate: logDate)
         }
     }
 
@@ -105,6 +122,7 @@ final class HydrationStore: ObservableObject {
         let previousML = todayTotalML
         todayTotalML += ml
         todayLogEntries.append(HydrationLogEntry(date: date, amountML: ml))
+        lastLogDate = date
         // Check if this specific intake crossed the goal for the first time today
         if HydrationProgressCalculator.justReachedGoal(previousML: previousML, currentML: todayTotalML, goalML: cachedGoalML) {
             justReachedGoalToday = true
@@ -142,6 +160,7 @@ final class HydrationStore: ObservableObject {
         if lastResetDate != today {
             todayTotalML = 0
             todayLogEntries = []
+            lastLogDate = nil
             lastResetDate = today
         }
     }

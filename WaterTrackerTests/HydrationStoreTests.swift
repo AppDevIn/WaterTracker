@@ -21,6 +21,7 @@ final class HydrationStoreTests: XCTestCase {
         defaults.removeObject(forKey: AppGroupConstants.Keys.cachedGoalML)
         defaults.removeObject(forKey: AppGroupConstants.Keys.todayLogEntries)
         defaults.removeObject(forKey: AppGroupConstants.Keys.isGoalManuallySet)
+        defaults.removeObject(forKey: AppGroupConstants.Keys.lastLogDate)
     }
 
     // MARK: - Default goal

@@ -1,8 +1,11 @@
 import Foundation
 import UserNotifications
 
-/// Schedules local hydration reminder notifications at fixed daily slots.
-/// Reminders are rebuilt on each foreground event and after every logged intake.
+/// Schedules local hydration reminder notifications using pace-aware timing.
+/// Instead of pre-scheduling a fixed set of daily slots, this schedules exactly ONE
+/// dynamically-timed reminder. Since `refreshForCurrentProgress` is re-invoked on every
+/// foreground event and after every logged intake, only ever needing "the next one" is
+/// correct and simpler than pre-scheduling a whole day.
 final class NotificationScheduler {
 
     static let shared = NotificationScheduler()
@@ -10,6 +13,9 @@ final class NotificationScheduler {
     private let center = UNUserNotificationCenter.current()
 
     private let identifierPrefix = "hydration_reminder_"
+
+    /// The single dynamically-scheduled reminder identifier.
+    private let paceReminderID = "hydration_reminder_pace"
 
     private init() {}
 
@@ -28,9 +34,18 @@ final class NotificationScheduler {
 
     // MARK: - Scheduling
 
-    /// Removes stale reminders and reschedules for remaining future slots today,
-    /// unless the daily goal has already been met.
-    func refreshForCurrentProgress(currentML: Double, goal: Double) async {
+    /// Removes stale reminders and schedules a single pace-aware reminder based on
+    /// current progress and time of day. If the goal is met or it's outside the waking
+    /// window, all pending reminders are cleared and nothing new is scheduled.
+    ///
+    /// - Parameters:
+    ///   - currentML: Today's total water intake so far.
+    ///   - goal: The daily hydration goal in mL.
+    ///   - lastLogDate: Timestamp of the most recent log today (nil if no log yet today).
+    ///
+    /// NOTE: Call sites in MainTrackingView.swift and WaterTrackerApp.swift need to be
+    /// updated to pass `lastLogDate: store.lastLogDate`. See TODO comments below.
+    func refreshForCurrentProgress(currentML: Double, goal: Double, lastLogDate: Date?) async {
         // 1. Remove all pending hydration reminder requests
         let pendingRequests = await center.pendingNotificationRequests()
         let idsToRemove = pendingRequests
@@ -41,34 +56,32 @@ final class NotificationScheduler {
             center.removePendingNotificationRequests(withIdentifiers: idsToRemove)
         }
 
-        // 2. If goal met, no reminders needed
-        guard ReminderScheduling.shouldSchedule(currentML: currentML, goal: goal) else { return }
-
-        // 3. Schedule for each slot still in the future today
+        // 2. Compute next reminder delay using pure scheduling logic
         let now = Date()
-        let calendar = Calendar.current
-
-        for slot in ReminderScheduling.remainingSlotsToday(now: now, calendar: calendar) {
-            var components = calendar.dateComponents([.year, .month, .day], from: now)
-            components.hour = slot.hour
-            components.minute = slot.minute
-            components.second = 0
-
-            guard let slotDate = calendar.date(from: components) else { continue }
-
-            let content = UNMutableNotificationContent()
-            content.title = "Stay hydrated"
-            content.body = "You're behind on your water goal — dial in some water?"
-            content.sound = .default
-
-            let triggerComponents = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: slotDate)
-            let trigger = UNCalendarNotificationTrigger(dateMatching: triggerComponents, repeats: false)
-
-            let identifier = ReminderScheduling.identifier(for: slot, prefix: identifierPrefix)
-            let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
-
-            try? await center.add(request)
+        guard let delay = ReminderScheduling.nextReminderDelay(
+            currentML: currentML,
+            goalML: goal,
+            lastLogDate: lastLogDate,
+            now: now
+        ) else {
+            // Goal met or outside waking window — nothing to schedule
+            return
         }
+
+        // 3. Schedule a single time-interval notification
+        let behindPace = ReminderScheduling.isBehindPace(currentML: currentML, now: now, goalML: goal)
+
+        let content = UNMutableNotificationContent()
+        content.title = "Stay hydrated"
+        content.body = behindPace
+            ? "You're behind on your water goal — dial in some water?"
+            : "Time for a quick water check-in?"
+        content.sound = .default
+
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
+        let request = UNNotificationRequest(identifier: paceReminderID, content: content, trigger: trigger)
+
+        try? await center.add(request)
     }
 
     // MARK: - Debug

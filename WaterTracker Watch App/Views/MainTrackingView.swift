@@ -35,13 +35,18 @@ struct MainTrackingView: View {
             // Page 3: Settings – manual goal adjustment
             SettingsView(store: store)
                 .tag(3)
+
+            // Page 4: Sip Detection – experimental opt-in motion-based logging
+            SipDetectionView(store: store)
+                .tag(4)
         }
         .tabViewStyle(.page)
         .task {
             store.resetIfNewDay()
             await NotificationScheduler.shared.refreshForCurrentProgress(
                 currentML: store.todayTotalML,
-                goal: store.cachedGoalML
+                goal: store.cachedGoalML,
+                lastLogDate: store.lastLogDate
             )
         }
         .task(id: store.justReachedGoalToday) {

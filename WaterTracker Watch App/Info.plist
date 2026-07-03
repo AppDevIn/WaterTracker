@@ -18,6 +18,8 @@
 	<true/>
 	<key>WKApplication</key>
 	<true/>
+	<key>NSMotionUsageDescription</key>
+	<string>WaterTracker can optionally detect drinking motions to suggest logging water, with your confirmation.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>WaterTracker reads your hydration goal from the Health app to show progress toward it.</string>
 	<key>NSHealthUpdateUsageDescription</key>

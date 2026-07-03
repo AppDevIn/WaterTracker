@@ -63,20 +63,20 @@
 **FOR** the `.accessoryCircular` family,
 **THE SYSTEM SHALL** display a `Gauge` with `.accessoryCircularCapacity` style matching the main app's ring visual.
 
-## REQ-5: Local Notification Reminders
+## REQ-5: Pace-Aware Local Notification Reminders
 
 **WHEN** the app launches for the first time,
 **THE SYSTEM SHALL** request notification authorization via `UNUserNotificationCenter`.
 
-**THE SYSTEM SHALL** schedule local notification reminders at 08:00, 10:00, 12:00, 14:00, 16:00, 18:00, and 20:00 using `UNCalendarNotificationTrigger(repeats: false)`.
+**THE SYSTEM SHALL** compute an "on pace" expected intake by linearly interpolating the daily goal across a waking window (08:00-22:00), and consider the user "behind pace" if `todayTotalML` is more than 200 mL below that expected value.
 
-**WHEN** the user logs intake that causes `todayTotalML` to meet or exceed the daily goal,
-**THE SYSTEM SHALL** cancel all pending reminder notifications for the current day.
+**WHEN** the app enters the foreground or the user logs intake, and the goal is not yet met and the current time is within the waking window,
+**THE SYSTEM SHALL** clear any existing `hydration_reminder_*` notification request and schedule exactly one new `UNTimeIntervalNotificationTrigger` reminder: 45 minutes out if behind pace, 120 minutes out if on pace. The notification copy reflects urgency (a more direct nudge when behind pace, a gentler check-in otherwise).
 
-**WHEN** the app enters the foreground or the user logs intake,
-**THE SYSTEM SHALL** clear existing `hydration_reminder_*` notification requests and reschedule only those reminder slots that are still in the future and for which the goal has not yet been met.
+**WHEN** the user logs intake that causes `todayTotalML` to meet or exceed the daily goal, or the current time is outside the waking window,
+**THE SYSTEM SHALL** clear all pending reminder notifications and schedule nothing further.
 
-**Known limitation (v1)**: reminders will not fire on days the app is never opened, since scheduling is foreground-triggered only.
+**Known limitation (v1)**: reminders will not fire on days the app is never opened, since scheduling is foreground/log-triggered only, not a guaranteed background task.
 
 ## REQ-6: Millilitre-Only Units
 
@@ -84,15 +84,16 @@
 
 **THE SYSTEM SHALL NOT** provide any unit conversion or locale-based unit selection.
 
-## REQ-7: Four-Page Swipeable Scope
+## REQ-7: Five-Page Swipeable Scope
 
-**THE SYSTEM SHALL** present exactly four pages via a swipeable `TabView`:
+**THE SYSTEM SHALL** present exactly five pages via a swipeable `TabView`:
 - **Page 0 (Home)**: an animated water wave visualization showing today's progress (no interactive controls).
 - **Page 1 (Log)**: a Digital Crown dial for selecting and logging intake amounts.
 - **Page 2 (History)**: a read-only list of today's individual log entries.
 - **Page 3 (Settings)**: a Digital Crown dial for manually adjusting the daily hydration goal.
+- **Page 4 (Sip Detection)**: an experimental, opt-in motion-based sip confirmation prompt (see REQ-10).
 
-**THE SYSTEM SHALL NOT** include onboarding or any navigation beyond the four-page swipeable structure.
+**THE SYSTEM SHALL NOT** include onboarding or any navigation beyond the five-page swipeable structure.
 
 ## REQ-8: Same-Day Log History
 
@@ -132,3 +133,21 @@
 **THE SYSTEM SHALL** display a brief explanatory caption ("Goal will sync from Health next time you open the app") below the "Use HealthKit Goal" button to set correct expectations about timing.
 
 **THE SYSTEM SHALL** defocus the Digital Crown when the Settings page disappears to prevent stale crown focus from leaking into sibling pages.
+
+## REQ-10: Experimental Opt-In Sip Detection
+
+Research on automatic drink detection via wrist accelerometer/gyroscope patterns reports roughly 0.59-0.79 F1 score in real-world (non-lab) conditions - meaningfully unreliable. This requirement is scoped accordingly: the system never silently auto-logs water from motion data.
+
+**THE SYSTEM SHALL** default sip detection to disabled (opt-in only), persisted as a device-local preference (not shared via the App Group, since it is a UI preference rather than hydration data).
+
+**WHEN** the user enables sip detection on the Sip Detection page,
+**THE SYSTEM SHALL** monitor `CMDeviceMotion` wrist-tilt patterns via `CMMotionManager` using a threshold-based heuristic (not ML), and gracefully do nothing if motion hardware is unavailable.
+
+**WHEN** the heuristic detects a candidate sip gesture (sustained wrist tilt followed by return to rest, with a 30-second cooldown to avoid repeat prompts),
+**THE SYSTEM SHALL** present a confirmation prompt ("Possible sip detected - log 250 mL?") rather than logging anything automatically.
+
+**WHEN** the user confirms the prompt,
+**THE SYSTEM SHALL** log the amount via the same `logIntake(_:)` path used by manual crown-dial logging - sip detection has no separate persistence path.
+
+**WHEN** the user disables sip detection or navigates away from the Sip Detection page,
+**THE SYSTEM SHALL** stop `CMMotionManager` updates to avoid unnecessary battery drain.

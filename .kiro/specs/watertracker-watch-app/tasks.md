@@ -175,3 +175,35 @@ Each task is a discrete unit of work an engineer or AI agent can execute in orde
 - [x] Add unit tests in `WaterTrackerTests/HydrationStoreTests.swift` — setManualGoal persists, resetToAutoGoal clears flag but preserves cachedGoalML, persistence survives new instance.
 - [x] Update `requirements.md` (REQ-7 → four-page, add REQ-9), `design.md` (view hierarchy, stored keys, navigation, state flow), `tasks.md` (this task), `product.md` (four-page scope).
 - [ ] Manual verification: crown dials immediately on Settings appear; Save persists goal; subsequent app launch doesn't overwrite manual goal; "Use HealthKit Goal" clears flag; no stale crown focus when swiping between pages.
+
+---
+
+## Task 11: Pace-Aware Smart Reminder Timing
+
+**Satisfies**: REQ-5 (pace-aware reminders)
+
+Built via a `kiro-cli` agent running concurrently with Task 12, with disjoint file ownership (this task owned `Shared/ReminderScheduling.swift`, `WatchAppCore/NotificationScheduler.swift`, `WatchAppCore/HydrationStore.swift`, `Shared/AppGroupConstants.swift`) to avoid concurrent-edit collisions on shared files.
+
+- [x] Add `lastLogDate` key to `Shared/AppGroupConstants.swift`.
+- [x] Add `@Published var lastLogDate: Date?` (persisted) to `WatchAppCore/HydrationStore.swift`; set on every successful `addIntake`; cleared on midnight reset.
+- [x] Add `HydrationProgressCalculator`-style pure functions to `Shared/ReminderScheduling.swift`: `expectedIntake`, `isBehindPace`, `nextReminderDelay`.
+- [x] Replace `NotificationScheduler`'s fixed 7-slot schedule with a single dynamically-timed `UNTimeIntervalNotificationTrigger`, recomputed via `nextReminderDelay` on every foreground/log.
+- [x] Add unit tests to `WaterTrackerTests/ReminderSchedulingTests.swift` covering pace math edge cases (wake/sleep boundaries, zero/negative goal, degenerate wake>=sleep).
+- [x] Integration: fixed the `refreshForCurrentProgress` call site in `MainTrackingView.swift` to pass the new `lastLogDate` parameter (done post-merge, by design, since the concurrent sip-detection agent could not safely touch this file).
+- [x] Update `requirements.md` (REQ-5 rewritten for pace-aware timing), this task file.
+
+---
+
+## Task 12: Experimental Opt-In Sip Detection
+
+**Satisfies**: REQ-10 (experimental sip detection), REQ-7 (five-page swipeable scope)
+
+Built via a `kiro-cli` agent running concurrently with Task 11. Scoped to entirely new files plus one additive `Info.plist` key, specifically to avoid any file collision with the concurrent reminders work.
+
+- [x] Create `WatchAppCore/SipDetectionService.swift` — `CMMotionManager`-based wrist-tilt heuristic (threshold + sustained-duration + cooldown, not ML), opt-in via a device-local `UserDefaults.standard` preference (not the App Group, since it's a UI preference, not hydration data).
+- [x] Create `WaterTracker Watch App/Views/SipDetectionView.swift` — toggle, explanatory caption, and an `.alert` confirmation prompt that calls the existing `store.logIntake(_:)` on confirm (never auto-logs).
+- [x] Add `NSMotionUsageDescription` to `WaterTracker Watch App/Info.plist`.
+- [x] Add unit tests to `WaterTrackerTests/SipDetectionServiceTests.swift` covering the safely-testable parts (toggle persistence, `acknowledgeDetection` reset) — the CMMotionManager heuristic itself is not unit-testable without real hardware.
+- [x] Integration: wired `SipDetectionView` into `MainTrackingView.swift` as page 4 (done post-merge, per the file-ownership plan).
+- [x] Update `requirements.md` (REQ-7 → five-page, add REQ-10), this task file.
+- [ ] Manual verification (requires physical hardware - CMMotionManager returns no data in Simulator): enabling the toggle starts monitoring; a real drinking motion triggers the confirmation prompt within a reasonable window; confirming logs exactly 250 mL via the normal `logIntake` path; disabling stops monitoring; leaving the page stops monitoring regardless of toggle state.

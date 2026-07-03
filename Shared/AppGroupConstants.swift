@@ -17,6 +17,9 @@ enum AppGroupConstants {
         static let todayLogEntries = "todayLogEntries"
         /// Whether the user has manually set a daily goal (Bool, defaults to false).
         static let isGoalManuallySet = "isGoalManuallySet"
+        /// Timestamp (timeIntervalSince1970 as Double) of the most recent intake log today.
+        /// Absent/0 means no log yet today.
+        static let lastLogDate = "lastLogDate"
     }
 
     /// Convenience accessor for the shared UserDefaults suite.

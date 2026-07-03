@@ -49,4 +49,82 @@ enum ReminderScheduling {
     static func identifier(for slot: ReminderSlot, prefix: String) -> String {
         "\(prefix)\(String(format: "%02d:%02d", slot.hour, slot.minute))"
     }
+
+    // MARK: - Pace-Aware Scheduling
+
+    /// Computes the "on pace" intake amount at the given time, assuming the goal should
+    /// be consumed evenly across the waking window (wakeHour to sleepHour).
+    /// Before wakeHour → 0. At/after sleepHour → full goalML. Between → linear interpolation.
+    static func expectedIntake(
+        now: Date,
+        goalML: Double,
+        wakeHour: Int = 8,
+        sleepHour: Int = 22,
+        calendar: Calendar = .current
+    ) -> Double {
+        guard goalML > 0 else { return 0 }
+        guard wakeHour < sleepHour else { return 0 }
+
+        let components = calendar.dateComponents([.hour, .minute], from: now)
+        let currentMinutes = Double(components.hour ?? 0) * 60 + Double(components.minute ?? 0)
+        let wakeMinutes = Double(wakeHour) * 60
+        let sleepMinutes = Double(sleepHour) * 60
+
+        if currentMinutes < wakeMinutes {
+            return 0
+        }
+        if currentMinutes >= sleepMinutes {
+            return goalML
+        }
+
+        let elapsed = currentMinutes - wakeMinutes
+        let totalWakingMinutes = sleepMinutes - wakeMinutes
+        return goalML * (elapsed / totalWakingMinutes)
+    }
+
+    /// Returns true if the user is more than `graceML` below their expected on-pace intake.
+    static func isBehindPace(
+        currentML: Double,
+        now: Date,
+        goalML: Double,
+        graceML: Double = 200,
+        wakeHour: Int = 8,
+        sleepHour: Int = 22,
+        calendar: Calendar = .current
+    ) -> Bool {
+        let expected = expectedIntake(now: now, goalML: goalML, wakeHour: wakeHour, sleepHour: sleepHour, calendar: calendar)
+        return currentML < (expected - graceML)
+    }
+
+    /// Computes the delay (in seconds) until the next reminder should fire.
+    /// Returns nil if no reminder is needed (goal met, or outside the waking window).
+    /// Returns 2700 (45 min) when behind pace, 7200 (120 min) when on pace but not yet at goal.
+    static func nextReminderDelay(
+        currentML: Double,
+        goalML: Double,
+        lastLogDate: Date?,
+        now: Date,
+        wakeHour: Int = 8,
+        sleepHour: Int = 22,
+        calendar: Calendar = .current
+    ) -> TimeInterval? {
+        // No reminder if goal already met
+        guard currentML < goalML else { return nil }
+
+        // No reminder outside the waking window
+        let components = calendar.dateComponents([.hour, .minute], from: now)
+        let currentMinutes = Double(components.hour ?? 0) * 60 + Double(components.minute ?? 0)
+        let wakeMinutes = Double(wakeHour) * 60
+        let sleepMinutes = Double(sleepHour) * 60
+
+        guard wakeHour < sleepHour else { return nil }
+        guard currentMinutes >= wakeMinutes && currentMinutes < sleepMinutes else { return nil }
+
+        // Behind pace → shorter delay (45 min), on pace → longer delay (120 min)
+        if isBehindPace(currentML: currentML, now: now, goalML: goalML, wakeHour: wakeHour, sleepHour: sleepHour, calendar: calendar) {
+            return 2700 // 45 minutes
+        } else {
+            return 7200 // 120 minutes
+        }
+    }
 }
