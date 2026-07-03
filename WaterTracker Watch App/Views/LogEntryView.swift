@@ -17,6 +17,14 @@ struct LogEntryView: View {
             Text("Log Water")
                 .font(.headline)
                 .foregroundColor(.blue)
+                #if DEBUG
+                // Local testing only - never compiled into release builds. Long-press to
+                // fire a notification in ~10s and visually confirm delivery without waiting
+                // for a real scheduled reminder slot.
+                .onLongPressGesture {
+                    NotificationScheduler.scheduleDebugTestNotification()
+                }
+                #endif
 
             Text(MLFormatter.formatted(pendingAmountML))
                 .font(.title2)
