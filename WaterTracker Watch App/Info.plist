@@ -2,10 +2,26 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
 	<key>WKWatchOnly</key>
+	<true/>
+	<key>WKApplication</key>
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
 	<string>WaterTracker reads your hydration goal from the Health app to show progress toward it.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Debug builds seed sample hydration data into Health to test the goal calculation.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

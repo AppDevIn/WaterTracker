@@ -5,10 +5,11 @@ import Foundation
 /// Never writes to HealthKit in production — read-only access only.
 ///
 /// NOTE: The `#if DEBUG` seeding helper does write sample data for Simulator testing.
-/// This is excluded from release builds. We intentionally omit NSHealthUpdateUsageDescription
-/// from Info.plist since the write path is DEBUG-only and stripped from App Store builds.
-/// If Apple's review tooling ever flags this, add the key — but for now, keeping it out
-/// avoids confusing users with an unnecessary "write" permission prompt in production.
+/// This is excluded from release builds, but `NSHealthUpdateUsageDescription` still must be
+/// present in Info.plist for Debug builds to run at all — HealthKit throws an uncaught
+/// NSInvalidArgumentException and crashes at launch if a write-authorization request is made
+/// without it, regardless of build configuration. (Learned the hard way: omitting the key
+/// crashed every Debug/Simulator launch immediately.)
 final class HealthKitGoalService {
 
     // MARK: - Shared Instance
@@ -152,10 +153,9 @@ final class HealthKitGoalService {
     /// Seeds sample dietaryWater entries into HealthKit for Simulator testing.
     /// Only runs once (tracked via UserDefaults flag). Call early in app launch during development.
     ///
-    /// This writes to HealthKit, which normally requires NSHealthUpdateUsageDescription.
-    /// Since this code is compiled only in DEBUG builds and excluded from release/App Store
-    /// submissions, we accept this tradeoff to enable meaningful Simulator testing of the
-    /// rolling-average goal calculation without a companion iPhone Health app.
+    /// This writes to HealthKit and requires NSHealthUpdateUsageDescription to be present
+    /// in Info.plist (see the class-level note) - enables meaningful Simulator testing of
+    /// the rolling-average goal calculation without a companion iPhone Health app.
     static func seedSampleDataIfNeeded() async {
         let seedKey = "com.studises.WaterTracker.debug.didSeedHealthKit"
         guard !UserDefaults.standard.bool(forKey: seedKey) else { return }
