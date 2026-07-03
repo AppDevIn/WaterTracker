@@ -70,7 +70,7 @@ final class SipDetectionService: ObservableObject {
 
         motionManager.deviceMotionUpdateInterval = 0.15 // ~6–7 Hz, balances responsiveness vs battery
         motionManager.startDeviceMotionUpdates(to: .main) { [weak self] motion, error in
-            guard let self = self, let motion = motion, error == nil else { return }
+            guard let self = self, self.isMonitoring, let motion = motion, error == nil else { return }
             self.processMotion(motion)
         }
     }

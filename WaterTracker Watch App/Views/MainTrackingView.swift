@@ -1,7 +1,8 @@
 import SwiftUI
 import WatchKit
 
-/// Three-page swipeable layout: Home (water wave), Log (crown dial), History (today's entries).
+/// Five-page swipeable layout: Home (water wave), Log (crown dial), History (today's entries),
+/// Settings (manual goal override), Sip Detection (experimental, opt-in).
 struct MainTrackingView: View {
 
     @EnvironmentObject var store: HydrationStore

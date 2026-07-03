@@ -229,4 +229,79 @@ final class ReminderSchedulingTests: XCTestCase {
         let result = ReminderScheduling.nextReminderDelay(currentML: 500, goalML: 2000, lastLogDate: nil, now: now, wakeHour: 10, sleepHour: 10, calendar: calendar)
         XCTAssertNil(result)
     }
+
+    // MARK: - upcomingReminderDelays
+
+    func testUpcomingReminderDelaysEmptyWhenGoalMet() {
+        let calendar = fixedCalendar()
+        let now = date(hour: 15, minute: 0, calendar: calendar)
+        let result = ReminderScheduling.upcomingReminderDelays(currentML: 2000, goalML: 2000, lastLogDate: nil, now: now, wakeHour: 8, sleepHour: 22, calendar: calendar)
+        XCTAssertTrue(result.isEmpty)
+    }
+
+    func testUpcomingReminderDelaysEmptyOutsideWakingWindow() {
+        let calendar = fixedCalendar()
+        let now = date(hour: 23, minute: 0, calendar: calendar)
+        let result = ReminderScheduling.upcomingReminderDelays(currentML: 500, goalML: 2000, lastLogDate: nil, now: now, wakeHour: 8, sleepHour: 22, calendar: calendar)
+        XCTAssertTrue(result.isEmpty)
+    }
+
+    func testUpcomingReminderDelaysUsesShortSpacingWhenBehindPace() {
+        let calendar = fixedCalendar()
+        // At 15:00 (7h into an 8-22 window), expected ~1000; currentML 500 is behind pace.
+        let now = date(hour: 15, minute: 0, calendar: calendar)
+        let result = ReminderScheduling.upcomingReminderDelays(currentML: 500, goalML: 2000, lastLogDate: nil, now: now, wakeHour: 8, sleepHour: 22, calendar: calendar)
+        XCTAssertFalse(result.isEmpty)
+        XCTAssertEqual(result.first, 2700) // 45 min spacing when behind pace
+        // Every entry must land strictly before sleepHour (22:00, i.e. 420 min from 15:00).
+        for delay in result {
+            XCTAssertLessThan(delay, 7 * 3600)
+        }
+    }
+
+    func testUpcomingReminderDelaysUsesLongSpacingWhenOnPace() {
+        let calendar = fixedCalendar()
+        let now = date(hour: 15, minute: 0, calendar: calendar)
+        let result = ReminderScheduling.upcomingReminderDelays(currentML: 900, goalML: 2000, lastLogDate: nil, now: now, wakeHour: 8, sleepHour: 22, calendar: calendar)
+        XCTAssertFalse(result.isEmpty)
+        XCTAssertEqual(result.first, 7200) // 120 min spacing when on pace
+    }
+
+    func testUpcomingReminderDelaysNeverExceedsWakingWindow() {
+        let calendar = fixedCalendar()
+        // Close to sleepHour: only ~30 minutes of waking window remain.
+        let now = date(hour: 21, minute: 30, calendar: calendar)
+        let result = ReminderScheduling.upcomingReminderDelays(currentML: 100, goalML: 2000, lastLogDate: nil, now: now, wakeHour: 8, sleepHour: 22, calendar: calendar)
+        // A 45-minute-spaced reminder from 21:30 would land at 22:15, past sleepHour — must be excluded.
+        XCTAssertTrue(result.isEmpty)
+    }
+
+    func testUpcomingReminderDelaysRespectsMaxCount() {
+        let calendar = fixedCalendar()
+        // From wake hour with a huge window, on-pace spacing (120 min) could produce many
+        // entries before sleepHour — confirm maxCount caps it.
+        let now = date(hour: 8, minute: 0, calendar: calendar)
+        let result = ReminderScheduling.upcomingReminderDelays(currentML: 0, goalML: 2000, lastLogDate: nil, now: now, wakeHour: 0, sleepHour: 23, calendar: calendar, maxCount: 3)
+        XCTAssertLessThanOrEqual(result.count, 3)
+    }
+
+    func testUpcomingReminderDelaysPushesFirstDelayPastRecentLog() throws {
+        let calendar = fixedCalendar()
+        let now = date(hour: 15, minute: 0, calendar: calendar)
+        // Logged 10 minutes ago (600s); behind-pace spacing is 2700s, so first delay
+        // should be pushed to 2700 - 600 = 2100s rather than the full 2700s.
+        let lastLogDate = now.addingTimeInterval(-600)
+        let result = ReminderScheduling.upcomingReminderDelays(currentML: 500, goalML: 2000, lastLogDate: lastLogDate, now: now, wakeHour: 8, sleepHour: 22, calendar: calendar)
+        let first = try XCTUnwrap(result.first)
+        XCTAssertEqual(first, 2100, accuracy: 0.01)
+    }
+
+    func testUpcomingReminderDelaysIgnoresStaleLastLogDate() {
+        let calendar = fixedCalendar()
+        let now = date(hour: 15, minute: 0, calendar: calendar)
+        // Logged over an hour ago — beyond the spacing window, should not affect the first delay.
+        let lastLogDate = now.addingTimeInterval(-4000)
+        let result = ReminderScheduling.upcomingReminderDelays(currentML: 500, goalML: 2000, lastLogDate: lastLogDate, now: now, wakeHour: 8, sleepHour: 22, calendar: calendar)
+        XCTAssertEqual(result.first, 2700)
+    }
 }

@@ -99,6 +99,13 @@ enum ReminderScheduling {
     /// Computes the delay (in seconds) until the next reminder should fire.
     /// Returns nil if no reminder is needed (goal met, or outside the waking window).
     /// Returns 2700 (45 min) when behind pace, 7200 (120 min) when on pace but not yet at goal.
+    ///
+    /// NOTE: this computes only the FIRST upcoming delay. `NotificationScheduler` uses
+    /// `upcomingReminderDelays` below (which pre-schedules a bounded sequence for the rest
+    /// of the day) rather than this function directly, since a notification firing cannot
+    /// re-trigger app code to schedule the next one - scheduling only one at a time meant
+    /// the reminder chain silently died if the app was never reopened between them. Kept
+    /// here as a small, independently tested building block.
     static func nextReminderDelay(
         currentML: Double,
         goalML: Double,
@@ -126,5 +133,69 @@ enum ReminderScheduling {
         } else {
             return 7200 // 120 minutes
         }
+    }
+
+    /// Computes a bounded sequence of upcoming reminder delays (seconds from `now`) covering
+    /// the rest of today's waking window, so reminders keep firing even if the app is never
+    /// reopened between them - a single notification firing cannot re-trigger app code to
+    /// schedule the next one, so pre-scheduling a full sequence (like the original fixed-slot
+    /// design did) is required for guaranteed daily coverage.
+    ///
+    /// Spacing (45 min behind pace, 120 min on pace) is evaluated once at `now`, not
+    /// re-evaluated per future occurrence - future logging behavior is unknowable, so this
+    /// mirrors the same "assume no further logging" assumption the original fixed-slot
+    /// design implicitly made. Every returned delay keeps `now + delay` strictly before
+    /// `sleepHour`, so reminders never fire outside the waking window.
+    ///
+    /// If `lastLogDate` is within one spacing interval of `now`, the first delay is pushed
+    /// out so it lands `spacing` after the log itself rather than `spacing` after `now` -
+    /// avoiding a reminder that lands suspiciously soon after the user just logged (this is
+    /// what actually makes use of `lastLogDate`).
+    static func upcomingReminderDelays(
+        currentML: Double,
+        goalML: Double,
+        lastLogDate: Date?,
+        now: Date,
+        wakeHour: Int = 8,
+        sleepHour: Int = 22,
+        calendar: Calendar = .current,
+        maxCount: Int = 6
+    ) -> [TimeInterval] {
+        guard currentML < goalML else { return [] }
+        guard wakeHour < sleepHour else { return [] }
+
+        let components = calendar.dateComponents([.hour, .minute], from: now)
+        let currentMinutes = Double(components.hour ?? 0) * 60 + Double(components.minute ?? 0)
+        let wakeMinutes = Double(wakeHour) * 60
+        let sleepMinutes = Double(sleepHour) * 60
+        guard currentMinutes >= wakeMinutes && currentMinutes < sleepMinutes else { return [] }
+
+        let spacing: TimeInterval = isBehindPace(
+            currentML: currentML, now: now, goalML: goalML, wakeHour: wakeHour, sleepHour: sleepHour, calendar: calendar
+        ) ? 2700 : 7200
+
+        var firstStep = spacing
+        if let lastLogDate {
+            let sinceLastLog = now.timeIntervalSince(lastLogDate)
+            if sinceLastLog >= 0 && sinceLastLog < spacing {
+                firstStep = spacing - sinceLastLog
+            }
+        }
+
+        var delays: [TimeInterval] = []
+        var cumulativeMinutes = currentMinutes
+        var cumulativeDelay: TimeInterval = 0
+        var isFirst = true
+
+        while delays.count < maxCount {
+            let step = isFirst ? firstStep : spacing
+            cumulativeDelay += step
+            cumulativeMinutes += step / 60
+            guard cumulativeMinutes < sleepMinutes else { break }
+            delays.append(cumulativeDelay)
+            isFirst = false
+        }
+
+        return delays
     }
 }
