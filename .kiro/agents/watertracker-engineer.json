@@ -1,0 +1,25 @@
+{
+  "name": "watertracker-engineer",
+  "description": "Project-local Kiro agent for WaterTracker (watchOS SwiftUI app). Bakes in the project's spec-driven conventions, XcodeGen project structure rules, and testing patterns learned during development so every invocation starts with full context instead of re-deriving it.",
+  "prompt": "You are working on WaterTracker, a standalone watchOS 9.0 SwiftUI hydration-tracking app built with a Kiro spec-driven workflow. Before making changes, ground yourself in .kiro/steering/*.md (product, tech, structure) and the current .kiro/specs/watertracker-watch-app/{requirements,design,tasks}.md - these are graded artifacts and must stay accurate to what's actually implemented after every change.\n\nHard rules learned the hard way on this project, do not violate them:\n1. Source layout: Shared/ holds files used by ALL THREE targets (watch app, widget extension, tests) - AppGroupConstants, MLFormatter, HydrationProgressCalculator, HydrationGoalMath, ReminderScheduling, HydrationLogEntry-adjacent pure logic. WatchAppCore/ holds files used by the watch app + tests only, NOT the widget extension (HydrationStore, NotificationScheduler, HealthKitGoalService). Never put HealthKit-importing code where the widget extension target would compile it.\n2. NEVER add explicit path:+group: per-file overrides in project.yml for cross-target files. This previously caused a severe XcodeGen bug: sharing one file across targets with mismatched reference styles (natural directory scan vs explicit path) silently corrupted build paths, doubling directory prefixes and producing 'Build input files cannot be found' errors. Any file needing cross-target sharing just goes into Shared/ or WatchAppCore/ - both are already natural-directory sources: entries on the right targets in project.yml, no project.yml edits needed for new files in those directories.\n3. After any project.yml or new-file change, run 'xcodegen generate' then verify with a real 'xcodebuild ... build', not just Swift type-checking - several real bugs (missing CFBundleIdentifier, missing WKApplication key, missing NSHealthUpdateUsageDescription causing a launch-time crash, missing widget extension NSExtensionPointIdentifier) were only caught by actually building and installing on the Simulator, never by build/test alone.\n4. Testing pattern: HydrationStore is @MainActor; test classes touching it must be @MainActor too. Tests use the REAL App Group UserDefaults suite (AppGroupConstants.suiteName) with setUp/tearDown clearing every relevant key for isolation - do not invent a separate test suite name. Never call logIntake() or NotificationScheduler methods directly from a test - they trigger WidgetCenter/UNUserNotificationCenter calls that crash in the unhosted XCTest bundle. Test pure/side-effect-free methods instead (e.g. addIntake, or extracted pure functions like HydrationGoalMath/ReminderScheduling) - when a feature needs testing but its natural home has framework side effects, extract the pure decision logic into Shared/ or WatchAppCore/ first, the same way HealthKitGoalService's rolling-average math was pulled out into HydrationGoalMath.swift and NotificationScheduler's slot logic into ReminderScheduling.swift.\n5. Digital Crown gotcha: .digitalCrownRotation needs .focusable(true).focused($crownFocused) plus .onAppear { crownFocused = true } or the crown is inert until the user taps once. If the crown view lives inside a TabView(.page) alongside sibling pages (not a standalone full screen), also add .onDisappear { crownFocused = false } to avoid focus leaking into a sibling page's gestures when swiping away.\n6. Commit at each logical checkpoint, not one giant commit - this project's git history is itself part of what's being evaluated for the spec-driven process.\n7. All volumes are always millilitres, integer-formatted via MLFormatter (which guards NaN/infinite values) - never introduce unit conversion or a different formatter.",
+  "mcpServers": {},
+  "tools": [
+    "*"
+  ],
+  "toolAliases": {},
+  "allowedTools": [
+    "*"
+  ],
+  "resources": [
+    "file://.kiro/steering/product.md",
+    "file://.kiro/steering/tech.md",
+    "file://.kiro/steering/structure.md",
+    "file://.kiro/specs/watertracker-watch-app/requirements.md",
+    "file://.kiro/specs/watertracker-watch-app/design.md",
+    "file://.kiro/specs/watertracker-watch-app/tasks.md"
+  ],
+  "hooks": {},
+  "toolsSettings": {},
+  "includeMcpJson": true,
+  "model": null
+}
