@@ -23,9 +23,12 @@ struct LogEntryView: View {
                 .fontWeight(.semibold)
 
             Button {
-                guard pendingAmountML > 0 else { return }
-                store.logIntake(pendingAmountML)
+                let amount = pendingAmountML
+                guard amount > 0 else { return }
+                // Zero immediately (not after logIntake) so a second tap queued before
+                // SwiftUI applies .disabled() can't re-enter and log a duplicate entry.
                 pendingAmountML = 0
+                store.logIntake(amount)
                 onLogged()
             } label: {
                 Text("Log")

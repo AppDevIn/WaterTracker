@@ -83,6 +83,10 @@ final class HydrationStore: ObservableObject {
 
     /// Pure accumulation with no side effects (no WidgetKit/notification calls) - safe to
     /// call directly from tests. Ignores non-positive amounts. Returns whether it applied.
+    ///
+    /// `date` is test-only: every production call site (`logIntake`) relies on the default
+    /// `Date()`. Only tests should ever pass an explicit value, to assert exact timestamps
+    /// deterministically - never backdate a real user log from application code.
     @discardableResult
     func addIntake(_ ml: Double, at date: Date = Date()) -> Bool {
         guard ml > 0 else { return false }
