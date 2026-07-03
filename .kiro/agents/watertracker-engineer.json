@@ -18,7 +18,15 @@
     "file://.kiro/specs/watertracker-watch-app/design.md",
     "file://.kiro/specs/watertracker-watch-app/tasks.md"
   ],
-  "hooks": {},
+  "hooks": {
+    "agentSpawn": [
+      {
+        "command": "echo '--- recent commits ---'; git log --oneline -8; echo '--- working tree ---'; git status --short; echo '--- test count (from last known-good run; re-run xcodebuild test to confirm) ---'; grep -rl 'final class.*XCTestCase' WaterTrackerTests 2>/dev/null | wc -l | xargs echo 'test files:'",
+        "timeout_ms": 5000,
+        "cache_ttl_seconds": 120
+      }
+    ]
+  },
   "toolsSettings": {},
   "includeMcpJson": true,
   "model": null
