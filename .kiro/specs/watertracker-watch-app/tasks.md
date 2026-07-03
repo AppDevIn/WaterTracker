@@ -26,9 +26,9 @@ Each task is a discrete unit of work an engineer or AI agent can execute in orde
 
 **Satisfies**: REQ-3 (local persistence, midnight reset)
 
-- [ ] Create `Support/AppGroupConstants.swift` with the suite name (`group.com.studises.WaterTracker`) and UserDefaults key constants (`todayTotalML`, `lastResetDate`, `cachedGoalML`).
-- [ ] Create `Support/MLFormatter.swift` with a helper that formats a Double as `"<int> mL"` (e.g. `750 mL`).
-- [ ] Create `Models/HydrationStore.swift`:
+- [x] Create `Support/AppGroupConstants.swift` with the suite name (`group.com.studises.WaterTracker`) and UserDefaults key constants (`todayTotalML`, `lastResetDate`, `cachedGoalML`).
+- [x] Create `Support/MLFormatter.swift` with a helper that formats a Double as `"<int> mL"` (e.g. `750 mL`).
+- [x] Create `Models/HydrationStore.swift`:
   - `@Observable` class (or `ObservableObject` if targeting older toolchain).
   - Properties: `todayTotalML`, `lastResetDate`, `cachedGoalML` (backed by shared UserDefaults).
   - `func logIntake(_ ml: Double)` — adds to `todayTotalML`, persists, calls `WidgetCenter.shared.reloadAllTimelines()`.
