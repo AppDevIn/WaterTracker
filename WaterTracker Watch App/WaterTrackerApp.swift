@@ -20,19 +20,28 @@ struct WaterTrackerApp: App {
                     #endif
                     // Request notification permission (fire-and-forget result)
                     _ = await NotificationScheduler.shared.requestAuthorization()
-
-                    guard await HealthKitGoalService.shared.requestAuthorization() else { return }
-                    // Only overwrite the goal with HealthKit's derived value if the user
-                    // hasn't explicitly set a manual goal via Settings.
-                    if !store.isGoalManuallySet {
-                        store.cachedGoalML = await HealthKitGoalService.shared.fetchGoal()
-                    }
+                    await refreshGoalFromHealthKitIfNeeded()
                 }
         }
         .onChange(of: scenePhase) { newPhase in
             if newPhase == .active {
                 store.resetIfNewDay()
+                // Also re-fetch on every foreground (not just cold launch) so tapping
+                // "Use HealthKit Goal" in Settings actually syncs on the next time the
+                // user opens the app, not only on a full process relaunch.
+                Task {
+                    await refreshGoalFromHealthKitIfNeeded()
+                }
             }
+        }
+    }
+
+    private func refreshGoalFromHealthKitIfNeeded() async {
+        guard await HealthKitGoalService.shared.requestAuthorization() else { return }
+        // Only overwrite the goal with HealthKit's derived value if the user hasn't
+        // explicitly set a manual goal via Settings.
+        if !store.isGoalManuallySet {
+            store.cachedGoalML = await HealthKitGoalService.shared.fetchGoal()
         }
     }
 }
