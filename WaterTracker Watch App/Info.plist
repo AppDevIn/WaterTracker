@@ -6,5 +6,16 @@
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
 	<string>WaterTracker reads your hydration goal from the Health app to show progress toward it.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.studises.WaterTracker</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>watertracker</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

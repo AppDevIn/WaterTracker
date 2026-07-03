@@ -38,6 +38,10 @@ targets:
         CODE_SIGN_ENTITLEMENTS: WaterTrackerComplication/WaterTrackerComplication.entitlements
     sources:
       - WaterTrackerComplication
+      - path: WaterTracker Watch App/Support/AppGroupConstants.swift
+        group: Support
+      - path: WaterTracker Watch App/Support/MLFormatter.swift
+        group: Support
     entitlements:
       path: WaterTrackerComplication/WaterTrackerComplication.entitlements
       properties:

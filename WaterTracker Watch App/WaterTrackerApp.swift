@@ -10,6 +10,10 @@ struct WaterTrackerApp: App {
         WindowGroup {
             MainTrackingView()
                 .environmentObject(store)
+                .onOpenURL { _ in
+                    // No-op: the app is a single screen, so opening via URL
+                    // simply foregrounds the app. No routing needed.
+                }
                 .task {
                     #if DEBUG
                     await HealthKitGoalService.seedSampleDataIfNeeded()

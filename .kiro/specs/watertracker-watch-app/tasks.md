@@ -75,21 +75,21 @@ Each task is a discrete unit of work an engineer or AI agent can execute in orde
 
 **Satisfies**: REQ-4 (WidgetKit complication display)
 
-- [ ] Create `WaterTrackerComplication/ComplicationProvider.swift`:
+- [x] Create `WaterTrackerComplication/ComplicationProvider.swift`:
   - Conforms to `TimelineProvider`.
   - `getTimeline`: reads `todayTotalML` and `cachedGoalML` from shared UserDefaults, performs midnight reset check, creates a single `ComplicationEntry`, sets `.after(...)` policy (~75 min).
   - `getSnapshot`: returns a sample entry for preview.
   - `placeholder`: returns a static placeholder entry.
-- [ ] Create `WaterTrackerComplication/ComplicationEntryView.swift`:
+- [x] Create `WaterTrackerComplication/ComplicationEntryView.swift`:
   - Switches on widget family to render appropriate UI:
     - `.accessoryCircular`: `Gauge` with `.accessoryCircularCapacity` style.
     - `.accessoryRectangular`: progress bar + text.
     - `.accessoryInline`: "💧 750/2000 mL" text.
     - `.accessoryCorner`: gauge arc with label.
-- [ ] Create `WaterTrackerComplication/WaterTrackerComplication.swift`:
+- [x] Create `WaterTrackerComplication/WaterTrackerComplication.swift`:
   - `Widget` definition with `supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])`.
-- [ ] Ensure `WaterTrackerComplicationBundle.swift` includes the widget.
-- [ ] Verify complication reads only from UserDefaults (no HealthKit import in this target).
+- [x] Ensure `WaterTrackerComplicationBundle.swift` includes the widget.
+- [x] Verify complication reads only from UserDefaults (no HealthKit import in this target).
 
 ---
 
