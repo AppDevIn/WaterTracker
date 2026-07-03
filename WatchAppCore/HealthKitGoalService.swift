@@ -137,22 +137,7 @@ final class HealthKitGoalService {
             healthStore.execute(query)
         }
 
-        // Need at least 1 day with data to compute an average
-        guard !dailyTotals.isEmpty else {
-            return fallbackGoal
-        }
-
-        let averageML = dailyTotals.reduce(0, +) / Double(dailyTotals.count)
-
-        // Round to the nearest 250 mL
-        let rounded = (averageML / 250.0).rounded() * 250.0
-
-        // Sanity clamp: if result is unreasonable, fall back
-        if rounded < 500 || rounded > 5000 {
-            return fallbackGoal
-        }
-
-        return rounded
+        return HydrationGoalMath.rollingAverageGoal(dailyTotalsML: dailyTotals, fallback: fallbackGoal)
     }
 
     /// Writes the computed goal into the shared App Group UserDefaults so the
