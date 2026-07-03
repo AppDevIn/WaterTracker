@@ -7,10 +7,11 @@ A standalone Apple Watch hydration tracker — no iPhone companion app required.
 - **Home**: a continuously animated liquid-fill visualization of today's water intake vs. your goal — glanceable, no interaction needed.
 - **Log** (swipe left): dial an amount with the Digital Crown (0–1000 mL, 25 mL steps), tap Log — the app automatically returns you to Home so you see your progress rise immediately.
 - **History** (swipe left again): every drink logged today, timestamped, most recent first.
+- **Settings** (swipe left once more): manually set your daily goal with the Digital Crown, or revert to the automatic HealthKit-derived goal.
 - **Goal reached**: a one-shot sparkle animation + success haptic when you cross your daily goal.
 - **Complication**: a WidgetKit complication on your watch face showing live progress, tap to open the app.
 - **Reminders**: local notifications nudge you through the day if you're behind on your goal.
-- **Goal source**: read from HealthKit (a 14-day rolling average of your own dietary water data — HealthKit has no public "water goal" API, so this is a documented approximation with a 2000 mL fallback). Logged intake is stored locally only and never written back to HealthKit.
+- **Goal source**: read from HealthKit (a 14-day rolling average of your own dietary water data — HealthKit has no public "water goal" API, so this is a documented approximation with a 2000 mL fallback), or set manually in Settings. Logged intake is stored locally only and never written back to HealthKit.
 
 ## Building & running
 
@@ -33,7 +34,7 @@ xcodebuild -project WaterTracker.xcodeproj -scheme "WaterTracker Watch App" \
   -destination "platform=watchOS Simulator,name=Apple Watch Series 9 (45mm)" test
 ```
 
-70 unit tests covering the data/persistence layer, HealthKit goal-approximation math, reminder scheduling, midnight-reset logic, and the goal-crossing celebration state — all pure/side-effect-free logic extracted specifically to be testable in an unhosted XCTest bundle (WidgetKit and UserNotifications calls crash outside a real app host, so those are deliberately kept out of the tested paths).
+75 unit tests covering the data/persistence layer, HealthKit goal-approximation math, reminder scheduling, midnight-reset logic, manual goal overrides, and the goal-crossing celebration state — all pure/side-effect-free logic extracted specifically to be testable in an unhosted XCTest bundle (WidgetKit and UserNotifications calls crash outside a real app host, so those are deliberately kept out of the tested paths).
 
 ## Project structure
 
