@@ -97,7 +97,7 @@ Each task is a discrete unit of work an engineer or AI agent can execute in orde
 
 **Satisfies**: REQ-5 (local notification reminders)
 
-- [ ] Create `Services/NotificationScheduler.swift`:
+- [x] Create `Services/NotificationScheduler.swift`:
   - `static let shared` singleton.
   - `func requestAuthorization()` — requests alert + sound permission.
   - `func refreshForCurrentProgress(_ currentML: Double, goal: Double)`:
@@ -105,9 +105,9 @@ Each task is a discrete unit of work an engineer or AI agent can execute in orde
     - If `currentML >= goal` → returns (goal met, no reminders needed).
     - Schedules `UNCalendarNotificationTrigger(repeats: false)` for each remaining future slot today (08, 10, 12, 14, 16, 18, 20).
     - Request IDs: `"hydration_reminder_08:00"`, etc.
-- [ ] Call `requestAuthorization()` from `WaterTrackerApp.swift` on first appear.
-- [ ] Call `refreshForCurrentProgress(...)` from `HydrationStore.logIntake(_:)` and from `MainTrackingView.onAppear`.
-- [ ] Add `#if DEBUG` helper that swaps in `UNTimeIntervalNotificationTrigger` (short interval) for testing delivery in Simulator.
+- [x] Call `requestAuthorization()` from `WaterTrackerApp.swift` on first appear.
+- [x] Call `refreshForCurrentProgress(...)` from `HydrationStore.logIntake(_:)` and from `MainTrackingView.onAppear`.
+- [x] Add `#if DEBUG` helper that swaps in `UNTimeIntervalNotificationTrigger` (short interval) for testing delivery in Simulator.
 
 ---
 

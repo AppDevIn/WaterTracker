@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import WidgetKit
 
 /// Observable persistence layer for daily hydration tracking.
 /// Stores data in the shared App Group UserDefaults so the complication can also read it.
@@ -59,8 +60,12 @@ final class HydrationStore: ObservableObject {
     func logIntake(_ ml: Double) {
         todayTotalML += ml
 
-        // TODO: (Task 5) Call WidgetCenter.shared.reloadAllTimelines() here to refresh complication.
-        // TODO: (Task 6) Call NotificationScheduler.shared.refreshForCurrentProgress(_:goal:) here.
+        WidgetCenter.shared.reloadAllTimelines()
+
+        // Reschedule/clear notifications based on new progress
+        Task {
+            await NotificationScheduler.shared.refreshForCurrentProgress(currentML: todayTotalML, goal: cachedGoalML)
+        }
     }
 
     /// Resets today's total to zero if the calendar day has changed since the last reset.

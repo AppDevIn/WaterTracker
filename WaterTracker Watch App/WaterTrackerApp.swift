@@ -18,6 +18,9 @@ struct WaterTrackerApp: App {
                     #if DEBUG
                     await HealthKitGoalService.seedSampleDataIfNeeded()
                     #endif
+                    // Request notification permission (fire-and-forget result)
+                    _ = await NotificationScheduler.shared.requestAuthorization()
+
                     guard await HealthKitGoalService.shared.requestAuthorization() else { return }
                     store.cachedGoalML = await HealthKitGoalService.shared.fetchGoal()
                 }
