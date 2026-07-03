@@ -84,14 +84,15 @@
 
 **THE SYSTEM SHALL NOT** provide any unit conversion or locale-based unit selection.
 
-## REQ-7: Three-Page Swipeable v1 Scope
+## REQ-7: Four-Page Swipeable Scope
 
-**THE SYSTEM SHALL** present exactly three pages via a swipeable `TabView`:
+**THE SYSTEM SHALL** present exactly four pages via a swipeable `TabView`:
 - **Page 0 (Home)**: an animated water wave visualization showing today's progress (no interactive controls).
 - **Page 1 (Log)**: a Digital Crown dial for selecting and logging intake amounts.
 - **Page 2 (History)**: a read-only list of today's individual log entries.
+- **Page 3 (Settings)**: a Digital Crown dial for manually adjusting the daily hydration goal.
 
-**THE SYSTEM SHALL NOT** include settings, onboarding, or any navigation beyond the three-page swipeable structure in v1.
+**THE SYSTEM SHALL NOT** include onboarding or any navigation beyond the four-page swipeable structure.
 
 ## REQ-8: Same-Day Log History
 
@@ -108,3 +109,26 @@
 **THE SYSTEM SHALL** display an empty state ("No logs yet") when no entries have been logged today.
 
 **THE SYSTEM SHALL NOT** provide multi-day history or any history beyond the current calendar day in v1.
+
+## REQ-9: Manual Goal Override via Settings Page
+
+**WHEN** the user swipes left past the History page,
+**THE SYSTEM SHALL** reveal the Settings page containing a Digital Crown dial for adjusting the daily hydration goal.
+
+**THE SYSTEM SHALL** allow the user to rotate the Digital Crown to select a goal between 500 and 5000 mL in 250 mL steps.
+
+**WHEN** the Settings page appears,
+**THE SYSTEM SHALL** initialise the dial to the current `cachedGoalML` value and immediately focus the Digital Crown for rotation input with no prior screen tap required.
+
+**WHEN** the user taps the "Save" button,
+**THE SYSTEM SHALL** persist the dialed value as the daily goal (`cachedGoalML`) and set a flag (`isGoalManuallySet`) indicating the goal was user-chosen.
+
+**WHEN** `isGoalManuallySet` is true and the app performs its HealthKit goal auto-fetch on launch/foreground,
+**THE SYSTEM SHALL NOT** overwrite the manually-set `cachedGoalML` with the HealthKit-derived value.
+
+**WHEN** `isGoalManuallySet` is true,
+**THE SYSTEM SHALL** display a secondary "Use HealthKit Goal" button that, when tapped, clears the manual flag (setting `isGoalManuallySet` to false) so the next app foreground will restore the HealthKit-derived goal.
+
+**THE SYSTEM SHALL** display a brief explanatory caption ("Goal will sync from Health next time you open the app") below the "Use HealthKit Goal" button to set correct expectations about timing.
+
+**THE SYSTEM SHALL** defocus the Digital Crown when the Settings page disappears to prevent stale crown focus from leaking into sibling pages.

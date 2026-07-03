@@ -158,3 +158,20 @@ Each task is a discrete unit of work an engineer or AI agent can execute in orde
 - [x] Add `justReachedGoal` unit tests to `WaterTrackerTests/HydrationProgressCalculatorTests.swift`.
 - [x] Add celebration flag tests to `WaterTrackerTests/HydrationStoreTests.swift` (via `addIntake`, no WidgetKit/notification side effects).
 - [ ] Manual verification: log enough to cross the goal, confirm sparkle + haptic fire once; log again while already at/above goal, confirm no re-trigger; advance past midnight and log to a fresh goal-crossing, confirm it fires again for the new day.
+
+---
+
+## Task 10: Manual Goal Override via Settings Page
+
+**Satisfies**: REQ-9 (manual goal override), REQ-7 (four-page swipeable scope)
+
+- [x] Add `isGoalManuallySet` key to `Shared/AppGroupConstants.swift`.
+- [x] Add `@Published var isGoalManuallySet: Bool` (persisted) to `WatchAppCore/HydrationStore.swift`.
+- [x] Add `func setManualGoal(_ ml: Double)` — sets `cachedGoalML` and `isGoalManuallySet = true`.
+- [x] Add `func resetToAutoGoal()` — clears `isGoalManuallySet`, leaves `cachedGoalML` as-is.
+- [x] Update `WaterTrackerApp.swift` `.task` block — guard HealthKit goal overwrite with `!store.isGoalManuallySet`.
+- [x] Create `WaterTracker Watch App/Views/SettingsView.swift` — Digital Crown dial (500–5000 mL, 250 mL steps), "Save" button, conditional "Use HealthKit Goal" button + caption.
+- [x] Update `MainTrackingView.swift` — add `SettingsView` as page 3 (tag 3) in TabView.
+- [x] Add unit tests in `WaterTrackerTests/HydrationStoreTests.swift` — setManualGoal persists, resetToAutoGoal clears flag but preserves cachedGoalML, persistence survives new instance.
+- [x] Update `requirements.md` (REQ-7 → four-page, add REQ-9), `design.md` (view hierarchy, stored keys, navigation, state flow), `tasks.md` (this task), `product.md` (four-page scope).
+- [ ] Manual verification: crown dials immediately on Settings appear; Save persists goal; subsequent app launch doesn't overwrite manual goal; "Use HealthKit Goal" clears flag; no stale crown focus when swiping between pages.

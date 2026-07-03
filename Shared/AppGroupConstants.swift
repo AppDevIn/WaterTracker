@@ -15,6 +15,8 @@ enum AppGroupConstants {
         static let cachedGoalML = "cachedGoalML"
         /// JSON-encoded `[HydrationLogEntry]` as Data — today's individual log entries.
         static let todayLogEntries = "todayLogEntries"
+        /// Whether the user has manually set a daily goal (Bool, defaults to false).
+        static let isGoalManuallySet = "isGoalManuallySet"
     }
 
     /// Convenience accessor for the shared UserDefaults suite.

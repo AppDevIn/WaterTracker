@@ -15,13 +15,14 @@ Anyone who wears an Apple Watch and wants a frictionless way to log water intake
 3. **Dial** – Rotate the Digital Crown to select an intake amount (0–1000 mL in 25 mL steps). The crown focuses immediately on page appear with no prior tap needed.
 4. **Tap** – Tap the "Log" button to record the selected amount. The water level rises on the Home page, the complication updates, notification reminders reschedule around the new total, and the app automatically navigates back to the Home page.
 5. **Review** – Swipe left past the Log page to reach the History page, which lists every intake logged today with its time and amount (most recent first). This is same-day history only — entries clear at midnight alongside the daily total.
+6. **Settings** – Swipe left past the History page to reach the Settings page, which allows manual goal adjustment via a Digital Crown dial (500–5000 mL, 250 mL steps). A manually-set goal is not overwritten by subsequent HealthKit auto-fetches until the user explicitly reverts to automatic mode.
 
 ## Key Product Decisions (v1)
 
 - **Units**: always millilitres (mL). No locale-based unit switching.
 - **Goal source**: read from HealthKit via a rolling 14-day average of logged dietary water (never writes to HealthKit). Falls back to 2000 mL if HealthKit is denied or has no data.
 - **Persistence**: local only (UserDefaults via App Group shared with the complication). No cloud sync, no server.
-- **Scope**: three-page swipeable layout (Home + Log + History). No settings screen, no onboarding flow.
+- **Scope**: four-page swipeable layout (Home + Log + History + Settings). No onboarding flow.
 - **History**: same-day only. Individual log entries are persisted as JSON in the App Group store and cleared on the same midnight reset as the daily total. No multi-day history in v1.
 - **Reminders**: local notifications every 2 hours (08:00–20:00) until the daily goal is met. Hardcoded cadence, no user configuration.
 - **Reset**: intake and log entries reset to zero at midnight, evaluated lazily on next foreground.

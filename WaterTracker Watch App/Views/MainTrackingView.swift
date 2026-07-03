@@ -31,6 +31,10 @@ struct MainTrackingView: View {
             // Page 2: History – today's log entries
             HistoryView(store: store)
                 .tag(2)
+
+            // Page 3: Settings – manual goal adjustment
+            SettingsView(store: store)
+                .tag(3)
         }
         .tabViewStyle(.page)
         .task {

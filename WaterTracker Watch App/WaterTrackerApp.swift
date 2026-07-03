@@ -22,7 +22,11 @@ struct WaterTrackerApp: App {
                     _ = await NotificationScheduler.shared.requestAuthorization()
 
                     guard await HealthKitGoalService.shared.requestAuthorization() else { return }
-                    store.cachedGoalML = await HealthKitGoalService.shared.fetchGoal()
+                    // Only overwrite the goal with HealthKit's derived value if the user
+                    // hasn't explicitly set a manual goal via Settings.
+                    if !store.isGoalManuallySet {
+                        store.cachedGoalML = await HealthKitGoalService.shared.fetchGoal()
+                    }
                 }
         }
         .onChange(of: scenePhase) { newPhase in

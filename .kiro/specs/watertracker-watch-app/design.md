@@ -30,6 +30,7 @@ The generated `.xcodeproj` is git-ignored; `project.yml` is the source of truth.
 | `lastResetDate` | String (yyyy-MM-dd) | Calendar date of last midnight reset |
 | `cachedGoalML` | Double | Most recently computed/fetched daily goal |
 | `todayLogEntries` | Data (JSON-encoded `[HydrationLogEntry]`) | Individual timestamped log entries for today |
+| `isGoalManuallySet` | Bool | Whether the user has explicitly set a manual goal (suppresses HealthKit auto-fetch overwrite) |
 
 ### HydrationLogEntry
 
@@ -116,9 +117,19 @@ MainTrackingView (TabView, .page style)
 │   ├── .digitalCrownRotation (0–1000 mL, 25 mL steps, medium sensitivity)
 │   ├── .onAppear { crownFocused = true }
 │   └── .onDisappear { crownFocused = false }
-└── Page 2: HistoryView (History – today's sorted entries)
-    ├── List of entries: time (short) + amount (mL)
-    └── Empty state: "No logs yet"
+├── Page 2: HistoryView (History – today's sorted entries)
+│   ├── List of entries: time (short) + amount (mL)
+│   └── Empty state: "No logs yet"
+└── Page 3: SettingsView (Settings – manual goal adjustment)
+    ├── Text("Daily Goal") header
+    ├── Text showing current dial value via MLFormatter
+    ├── Button "Save" → store.setManualGoal(goalAmountML)
+    ├── Conditional: if store.isGoalManuallySet:
+    │   ├── Button "Use HealthKit Goal" → store.resetToAutoGoal()
+    │   └── Caption: "Goal will sync from Health next time you open the app"
+    ├── .digitalCrownRotation (500–5000 mL, 250 mL steps, medium sensitivity)
+    ├── .onAppear { goalAmountML = store.cachedGoalML; crownFocused = true }
+    └── .onDisappear { crownFocused = false }
 ```
 
 ### LogEntryView – Digital Crown Dial
@@ -145,13 +156,14 @@ An optional `showCelebration: Bool` parameter (default `false`) enables a sparkl
 
 ### Navigation
 
-A `TabView` with `.page` tab view style provides the standard watchOS swipe-between-pages pattern. Home (index 0) is shown by default. Swiping left reveals the Log page (index 1). Swiping further left reveals the History page (index 2). After logging, the app auto-returns to Home.
+A `TabView` with `.page` tab view style provides the standard watchOS swipe-between-pages pattern. Home (index 0) is shown by default. Swiping left reveals the Log page (index 1). Swiping further left reveals the History page (index 2). Swiping once more reveals the Settings page (index 3). After logging, the app auto-returns to Home.
 
 ### State Flow
 
 - `HydrationStore` is an `ObservableObject` injected via `.environmentObject`.
 - On crown dial + tap Log: `store.logIntake(amount)` → persists total + entry → `WidgetCenter.shared.reloadAllTimelines()` → `NotificationScheduler.shared.refreshForCurrentProgress(...)` → `onLogged()` returns to Home.
 - `store.resetIfNewDay()` is triggered in the TabView's `.task` modifier.
+- `isGoalManuallySet` (persisted Bool): when `true`, the `.task` block in `WaterTrackerApp` skips overwriting `cachedGoalML` with HealthKit's derived value. `SettingsView.setManualGoal(_:)` sets it; `resetToAutoGoal()` clears it so the next foreground fetch restores automatic behaviour.
 
 ## 5. WidgetKit Complication
 

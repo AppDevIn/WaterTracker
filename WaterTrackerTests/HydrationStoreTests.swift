@@ -20,6 +20,7 @@ final class HydrationStoreTests: XCTestCase {
         defaults.removeObject(forKey: AppGroupConstants.Keys.lastResetDate)
         defaults.removeObject(forKey: AppGroupConstants.Keys.cachedGoalML)
         defaults.removeObject(forKey: AppGroupConstants.Keys.todayLogEntries)
+        defaults.removeObject(forKey: AppGroupConstants.Keys.isGoalManuallySet)
     }
 
     // MARK: - Default goal
@@ -280,5 +281,62 @@ final class HydrationStoreTests: XCTestCase {
 
         store.acknowledgeCelebration()
         XCTAssertFalse(store.justReachedGoalToday, "acknowledge should clear the flag")
+    }
+
+    // MARK: - Manual goal (setManualGoal / resetToAutoGoal)
+
+    func testSetManualGoalUpdatesCachedGoalMLAndFlag() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        XCTAssertFalse(store.isGoalManuallySet)
+
+        store.setManualGoal(3000)
+        XCTAssertEqual(store.cachedGoalML, 3000)
+        XCTAssertTrue(store.isGoalManuallySet)
+    }
+
+    func testSetManualGoalPersistsFlagAcrossNewInstance() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store1 = HydrationStore()
+        store1.setManualGoal(2500)
+
+        let store2 = HydrationStore()
+        XCTAssertTrue(store2.isGoalManuallySet)
+        XCTAssertEqual(store2.cachedGoalML, 2500)
+    }
+
+    func testResetToAutoGoalClearsFlagButLeavesCachedGoalML() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.setManualGoal(3500)
+        XCTAssertTrue(store.isGoalManuallySet)
+        XCTAssertEqual(store.cachedGoalML, 3500)
+
+        store.resetToAutoGoal()
+        XCTAssertFalse(store.isGoalManuallySet, "resetToAutoGoal should clear the manual flag")
+        XCTAssertEqual(store.cachedGoalML, 3500, "cachedGoalML should remain unchanged until next HealthKit fetch")
+    }
+
+    func testResetToAutoGoalPersistsFlagClearAcrossNewInstance() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store1 = HydrationStore()
+        store1.setManualGoal(2750)
+        store1.resetToAutoGoal()
+
+        let store2 = HydrationStore()
+        XCTAssertFalse(store2.isGoalManuallySet)
+    }
+
+    func testIsGoalManuallySetDefaultsToFalse() {
+        let store = HydrationStore()
+        XCTAssertFalse(store.isGoalManuallySet)
     }
 }
