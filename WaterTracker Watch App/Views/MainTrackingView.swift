@@ -46,8 +46,17 @@ struct MainTrackingView: View {
             WKInterfaceDevice.current().play(.success)
             // Auto-clear after the sparkle animation finishes (3 repeats x 0.7s x
             // autoreverse ~= 4.2s) so it isn't cut off mid-fade.
-            try? await Task.sleep(nanoseconds: 4_300_000_000)
-            store.acknowledgeCelebration()
+            //
+            // Deliberately NOT `try?`: if this task is cancelled (superseded by a new
+            // celebration before this one's sleep finished), Task.sleep throws and we
+            // must NOT call acknowledgeCelebration() - otherwise a stale, cancelled task
+            // could clear the *new* celebration's flag out from under it.
+            do {
+                try await Task.sleep(nanoseconds: 4_300_000_000)
+                store.acknowledgeCelebration()
+            } catch {
+                // Cancelled by a newer celebration - let that task own the clear.
+            }
         }
     }
 }
