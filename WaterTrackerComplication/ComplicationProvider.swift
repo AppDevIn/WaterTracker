@@ -39,7 +39,7 @@ struct ComplicationProvider: TimelineProvider {
         let goalML = storedGoal > 0 ? storedGoal : 2000
 
         let entry = ComplicationEntry(date: Date(), currentML: currentML, goalML: goalML)
-        let reloadDate = Date().addingTimeInterval(75 * 60) // ~75 minutes
+        let reloadDate = Date().addingTimeInterval(HydrationProgressCalculator.complicationReloadIntervalSeconds)
         let timeline = Timeline(entries: [entry], policy: .after(reloadDate))
         completion(timeline)
     }

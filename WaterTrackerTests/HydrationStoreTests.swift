@@ -57,6 +57,43 @@ final class HydrationStoreTests: XCTestCase {
         XCTAssertEqual(store2.todayTotalML, 500)
     }
 
+    // MARK: - addIntake (the pure mutation logIntake() delegates to)
+
+    func testAddIntakeAddsPositiveAmountAndReturnsTrue() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        let applied = store.addIntake(250)
+
+        XCTAssertTrue(applied)
+        XCTAssertEqual(store.todayTotalML, 250)
+        XCTAssertEqual(defaults.double(forKey: AppGroupConstants.Keys.todayTotalML), 250)
+    }
+
+    func testAddIntakeIgnoresZeroAndReturnsFalse() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        let applied = store.addIntake(0)
+
+        XCTAssertFalse(applied)
+        XCTAssertEqual(store.todayTotalML, 0)
+    }
+
+    func testAddIntakeIgnoresNegativeAmountAndDoesNotDecrementTotal() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(500)
+        let applied = store.addIntake(-500)
+
+        XCTAssertFalse(applied)
+        XCTAssertEqual(store.todayTotalML, 500, "a negative amount must never decrement the running total")
+    }
+
     // MARK: - resetIfNewDay
 
     func testResetIfNewDayZeroesWhenDateDiffers() {

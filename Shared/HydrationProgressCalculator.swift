@@ -5,6 +5,10 @@ import Foundation
 /// between the main app and the complication's TimelineProvider.
 enum HydrationProgressCalculator {
 
+    /// Fallback complication timeline reload interval, used when the app hasn't triggered
+    /// an explicit `WidgetCenter.reloadAllTimelines()` recently.
+    static let complicationReloadIntervalSeconds: TimeInterval = 75 * 60
+
     private static let dayFormatter: DateFormatter = {
         let df = DateFormatter()
         df.dateFormat = "yyyy-MM-dd"

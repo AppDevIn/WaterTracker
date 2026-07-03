@@ -46,6 +46,18 @@ final class HydrationProgressCalculatorTests: XCTestCase {
         XCTAssertEqual(result, 0)
     }
 
+    func testDisplayedIntakeReturnsZeroAcrossSimulatedDayBoundary() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Singapore")!
+
+        let yesterday = calendar.date(from: DateComponents(year: 2026, month: 7, day: 3, hour: 23))!
+        let today = calendar.date(from: DateComponents(year: 2026, month: 7, day: 4, hour: 1))!
+        let resetDay = HydrationProgressCalculator.dayString(for: yesterday)
+
+        let result = HydrationProgressCalculator.displayedIntake(storedML: 1250, lastResetDay: resetDay, now: today)
+        XCTAssertEqual(result, 0)
+    }
+
     // MARK: - progressFraction()
 
     func testProgressFractionNormalValues() {

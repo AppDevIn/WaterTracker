@@ -51,8 +51,9 @@ final class HydrationStore: ObservableObject {
     // MARK: - Public Methods
 
     /// Logs a water intake amount, adding it to today's total and persisting.
+    /// Non-positive amounts are ignored and trigger no side effects.
     func logIntake(_ ml: Double) {
-        todayTotalML += ml
+        guard addIntake(ml) else { return }
 
         WidgetCenter.shared.reloadAllTimelines()
 
@@ -60,6 +61,15 @@ final class HydrationStore: ObservableObject {
         Task {
             await NotificationScheduler.shared.refreshForCurrentProgress(currentML: todayTotalML, goal: cachedGoalML)
         }
+    }
+
+    /// Pure accumulation with no side effects (no WidgetKit/notification calls) - safe to
+    /// call directly from tests. Ignores non-positive amounts. Returns whether it applied.
+    @discardableResult
+    func addIntake(_ ml: Double) -> Bool {
+        guard ml > 0 else { return false }
+        todayTotalML += ml
+        return true
     }
 
     /// Resets today's total to zero if the calendar day has changed since the last reset.

@@ -31,4 +31,11 @@ final class HydrationGoalMathTests: XCTestCase {
     func testRollingAverageGoalKeepsValuesAlreadyOn250MLBoundaries() {
         XCTAssertEqual(HydrationGoalMath.rollingAverageGoal(dailyTotalsML: [1750, 2250]), 2000)
     }
+
+    func testRollingAverageGoalKeepsValueThatRoundsDownIntoRangeFromAbove() {
+        // 5100 / 250 = 20.4, rounds to 20 -> 5000, landing exactly on the accepted
+        // ceiling rather than falling back (Swift rounds .5 away from zero, so this
+        // deliberately avoids the 5125 half-way case which rounds up to 5250/fallback).
+        XCTAssertEqual(HydrationGoalMath.rollingAverageGoal(dailyTotalsML: [5100]), 5000)
+    }
 }

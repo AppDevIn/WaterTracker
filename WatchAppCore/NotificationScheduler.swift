@@ -9,11 +9,6 @@ final class NotificationScheduler {
 
     private let center = UNUserNotificationCenter.current()
 
-    /// Fixed reminder slots (24-hour format).
-    private let reminderHours: [(hour: Int, minute: Int)] = [
-        (8, 0), (10, 0), (12, 0), (14, 0), (16, 0), (18, 0), (20, 0)
-    ]
-
     private let identifierPrefix = "hydration_reminder_"
 
     private init() {}
@@ -47,23 +42,19 @@ final class NotificationScheduler {
         }
 
         // 2. If goal met, no reminders needed
-        guard currentML < goal else { return }
+        guard ReminderScheduling.shouldSchedule(currentML: currentML, goal: goal) else { return }
 
         // 3. Schedule for each slot still in the future today
         let now = Date()
         let calendar = Calendar.current
 
-        for slot in reminderHours {
-            // Build today's date for this slot
+        for slot in ReminderScheduling.remainingSlotsToday(now: now, calendar: calendar) {
             var components = calendar.dateComponents([.year, .month, .day], from: now)
             components.hour = slot.hour
             components.minute = slot.minute
             components.second = 0
 
             guard let slotDate = calendar.date(from: components) else { continue }
-
-            // Skip slots that have already passed
-            guard slotDate > now else { continue }
 
             let content = UNMutableNotificationContent()
             content.title = "Stay hydrated"
@@ -73,7 +64,7 @@ final class NotificationScheduler {
             let triggerComponents = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: slotDate)
             let trigger = UNCalendarNotificationTrigger(dateMatching: triggerComponents, repeats: false)
 
-            let identifier = "\(identifierPrefix)\(String(format: "%02d:%02d", slot.hour, slot.minute))"
+            let identifier = ReminderScheduling.identifier(for: slot, prefix: identifierPrefix)
             let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
 
             try? await center.add(request)
