@@ -1,0 +1,127 @@
+# WaterTracker – Implementation Tasks
+
+Each task is a discrete unit of work an engineer or AI agent can execute in order. Check off tasks as they are completed. Requirements references use IDs from `requirements.md`.
+
+---
+
+## Task 1: XcodeGen Project Scaffold
+
+**Satisfies**: All requirements (project foundation)
+
+- [ ] Create `project.yml` at repo root defining:
+  - Project name `WaterTracker`, watchOS 9.0 deployment target.
+  - Target `WaterTracker Watch App`: watchOS application, SwiftUI lifecycle, `WKWatchOnly = YES`, bundle ID `com.studises.WaterTracker`, HealthKit + App Group entitlements.
+  - Target `WaterTrackerComplication`: Widget Extension, bundle ID `com.studises.WaterTracker.WaterTrackerComplication`, App Group entitlement, embedded in watch app.
+  - App Group: `group.com.studises.WaterTracker` for both targets.
+- [ ] Create entitlements files for both targets (`WaterTracker Watch App.entitlements`, `WaterTrackerComplication.entitlements`).
+- [ ] Create minimal `Info.plist` for the watch app target with `WKWatchOnly = YES`.
+- [ ] Create stub `WaterTrackerApp.swift` (`@main` struct with empty `WindowGroup`).
+- [ ] Create stub `WaterTrackerComplicationBundle.swift` (`@main` WidgetBundle).
+- [ ] Add `.gitignore` entry for `*.xcodeproj` and standard Xcode ignores.
+- [ ] Run `xcodegen generate` and verify `.xcodeproj` is produced without errors.
+
+---
+
+## Task 2: Data Layer (HydrationStore + AppGroupConstants)
+
+**Satisfies**: REQ-3 (local persistence, midnight reset)
+
+- [ ] Create `Support/AppGroupConstants.swift` with the suite name (`group.com.studises.WaterTracker`) and UserDefaults key constants (`todayTotalML`, `lastResetDate`, `cachedGoalML`).
+- [ ] Create `Support/MLFormatter.swift` with a helper that formats a Double as `"<int> mL"` (e.g. `750 mL`).
+- [ ] Create `Models/HydrationStore.swift`:
+  - `@Observable` class (or `ObservableObject` if targeting older toolchain).
+  - Properties: `todayTotalML`, `lastResetDate`, `cachedGoalML` (backed by shared UserDefaults).
+  - `func logIntake(_ ml: Double)` — adds to `todayTotalML`, persists, calls `WidgetCenter.shared.reloadAllTimelines()`.
+  - `func resetIfNewDay()` — compares `lastResetDate` to today; resets `todayTotalML` to 0 if different.
+  - Initialiser reads current values from UserDefaults and calls `resetIfNewDay()`.
+
+---
+
+## Task 3: Main View (Digital Crown Logging UI)
+
+**Satisfies**: REQ-1 (Digital Crown logging), REQ-6 (mL-only), REQ-7 (single screen)
+
+- [ ] Create `Views/HydrationRingView.swift`:
+  - Accepts `progress: Double` (0.0–1.0) and `currentML: Double`, `goalML: Double`.
+  - Renders a `ZStack` with background grey `Circle` stroke, foreground blue trimmed `Circle` stroke, and centre text (`"<current> / <goal> mL"`).
+  - Uses `drop.fill` SF Symbol for accent.
+- [ ] Create `Views/MainTrackingView.swift`:
+  - Reads `HydrationStore` from environment.
+  - `@State var pendingAmountML: Double = 0`.
+  - `@FocusState var crownFocused: Bool`.
+  - `.digitalCrownRotation($pendingAmountML, from: 0, through: 1000, by: 25, sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)`.
+  - `.focusable(true).focused($crownFocused)` with `.onAppear { crownFocused = true }`.
+  - Displays pending amount and a "Log" button.
+  - On confirm: calls `store.logIntake(pendingAmountML)`, resets `pendingAmountML` to 0, triggers notification reschedule.
+  - Calls `store.resetIfNewDay()` in `.onAppear`.
+- [ ] Update `WaterTrackerApp.swift` to inject `HydrationStore` into the environment and present `MainTrackingView`.
+
+---
+
+## Task 4: HealthKit Goal Service
+
+**Satisfies**: REQ-2 (HealthKit goal read, never write)
+
+- [ ] Create `Services/HealthKitGoalService.swift`:
+  - `func requestAuthorization() async` — requests read-only access for `HKQuantityType(.dietaryWater)`, `toShare: []`.
+  - `func fetchGoal() async -> Double` — queries 14-day rolling average of daily dietary water totals, rounds to nearest 250 mL, returns result. Falls back to 2000 mL if denied/no data/error.
+  - Caches result into `cachedGoalML` in shared UserDefaults.
+- [ ] Integrate into app startup: call `requestAuthorization()` then `fetchGoal()` on first launch / foreground, update `HydrationStore.cachedGoalML`.
+- [ ] Add `#if DEBUG` seeding helper that writes sample `dietaryWater` quantities to HealthKit for Simulator testing.
+
+---
+
+## Task 5: Complication Target (WidgetKit)
+
+**Satisfies**: REQ-4 (WidgetKit complication display)
+
+- [ ] Create `WaterTrackerComplication/ComplicationProvider.swift`:
+  - Conforms to `TimelineProvider`.
+  - `getTimeline`: reads `todayTotalML` and `cachedGoalML` from shared UserDefaults, performs midnight reset check, creates a single `ComplicationEntry`, sets `.after(...)` policy (~75 min).
+  - `getSnapshot`: returns a sample entry for preview.
+  - `placeholder`: returns a static placeholder entry.
+- [ ] Create `WaterTrackerComplication/ComplicationEntryView.swift`:
+  - Switches on widget family to render appropriate UI:
+    - `.accessoryCircular`: `Gauge` with `.accessoryCircularCapacity` style.
+    - `.accessoryRectangular`: progress bar + text.
+    - `.accessoryInline`: "💧 750/2000 mL" text.
+    - `.accessoryCorner`: gauge arc with label.
+- [ ] Create `WaterTrackerComplication/WaterTrackerComplication.swift`:
+  - `Widget` definition with `supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])`.
+- [ ] Ensure `WaterTrackerComplicationBundle.swift` includes the widget.
+- [ ] Verify complication reads only from UserDefaults (no HealthKit import in this target).
+
+---
+
+## Task 6: Notification Scheduling
+
+**Satisfies**: REQ-5 (local notification reminders)
+
+- [ ] Create `Services/NotificationScheduler.swift`:
+  - `static let shared` singleton.
+  - `func requestAuthorization()` — requests alert + sound permission.
+  - `func refreshForCurrentProgress(_ currentML: Double, goal: Double)`:
+    - Removes all pending `hydration_reminder_*` requests.
+    - If `currentML >= goal` → returns (goal met, no reminders needed).
+    - Schedules `UNCalendarNotificationTrigger(repeats: false)` for each remaining future slot today (08, 10, 12, 14, 16, 18, 20).
+    - Request IDs: `"hydration_reminder_08:00"`, etc.
+- [ ] Call `requestAuthorization()` from `WaterTrackerApp.swift` on first appear.
+- [ ] Call `refreshForCurrentProgress(...)` from `HydrationStore.logIntake(_:)` and from `MainTrackingView.onAppear`.
+- [ ] Add `#if DEBUG` helper that swaps in `UNTimeIntervalNotificationTrigger` (short interval) for testing delivery in Simulator.
+
+---
+
+## Task 7: Manual Integration Test Pass
+
+**Satisfies**: All requirements (end-to-end validation)
+
+- [ ] Build `WaterTracker Watch App` scheme on watchOS Simulator (Apple Watch Series 9).
+- [ ] Verify: HealthKit auth prompt appears on first launch; denying still shows 2000 mL goal.
+- [ ] Verify: Digital Crown dials in 25 mL steps immediately on appear (no prior tap needed).
+- [ ] Verify: Tapping "Log" increments ring, persists across app relaunch.
+- [ ] Verify: Complication on watch face reflects logged progress and updates after each log.
+- [ ] Verify: Tapping complication opens the app.
+- [ ] Verify: Advancing Simulator date past midnight resets the ring to zero.
+- [ ] Verify: Logging past goal cancels remaining notification requests (inspect via `getPendingNotificationRequests()`).
+- [ ] Verify: HealthKit denied → app fully functional on 2000 mL fallback.
+- [ ] Fix any issues found during this pass and re-verify.
