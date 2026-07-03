@@ -63,6 +63,9 @@
 **FOR** the `.accessoryCircular` family,
 **THE SYSTEM SHALL** display a `Gauge` with `.accessoryCircularCapacity` style matching the main app's ring visual.
 
+**WHEN** the user is behind their expected pace (per the same `ReminderScheduling.isBehindPace` logic used for reminders) and has not yet met the goal,
+**THE SYSTEM SHALL** render an ambient urgency signal across all complication families: an orange tint (in place of blue) plus an icon/glyph swap (an exclamation glyph in place of the water drop, or a warning emoji for the inline family) - not tint alone, since watchOS complication accessory families often override custom tint to match the watch face's accent color.
+
 ## REQ-5: Pace-Aware Local Notification Reminders
 
 **WHEN** the app launches for the first time,
