@@ -37,23 +37,21 @@ Each task is a discrete unit of work an engineer or AI agent can execute in orde
 
 ---
 
-## Task 3: Main View (Digital Crown Logging UI)
+## Task 3: Main View (Two-Page Swipeable UI with Water Wave Visualization)
 
-**Satisfies**: REQ-1 (Digital Crown logging), REQ-6 (mL-only), REQ-7 (single screen)
+**Satisfies**: REQ-1 (preset-button logging), REQ-6 (mL-only), REQ-7 (two-page swipeable scope)
 
-- [x] Create `Views/HydrationRingView.swift`:
+- [x] Create `Views/WaterWaveView.swift`:
   - Accepts `progress: Double` (0.0–1.0) and `currentML: Double`, `goalML: Double`.
-  - Renders a `ZStack` with background grey `Circle` stroke, foreground blue trimmed `Circle` stroke, and centre text (`"<current> / <goal> mL"`).
-  - Uses `drop.fill` SF Symbol for accent.
+  - Uses `TimelineView(.animation)` driving a `Canvas` to draw two overlapping sine-wave-based liquid surfaces with continuous horizontal animation.
+  - Blue gradient fill (cyan to blue), water level height equals progress fraction of container height.
+  - `RoundedRectangle` clip shape, centred overlay showing `drop.fill` icon + "current / goal mL" text via `MLFormatter`.
 - [x] Create `Views/MainTrackingView.swift`:
   - Reads `HydrationStore` from environment.
-  - `@State var pendingAmountML: Double = 0`.
-  - `@FocusState var crownFocused: Bool`.
-  - `.digitalCrownRotation($pendingAmountML, from: 0, through: 1000, by: 25, sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)`.
-  - `.focusable(true).focused($crownFocused)` with `.onAppear { crownFocused = true }`.
-  - Displays pending amount and a "Log" button.
-  - On confirm: calls `store.logIntake(pendingAmountML)`, resets `pendingAmountML` to 0, triggers notification reschedule.
-  - Calls `store.resetIfNewDay()` in `.onAppear`.
+  - Uses `TabView` with `.page` tab view style for two-page swipeable layout.
+  - Page 0 (Home): `WaterWaveView` filling the screen as a glanceable visualization.
+  - Page 1 (Log): `LogPageView` with preset serving-size buttons (100 mL, 250 mL, 500 mL) that call `store.logIntake(amount)` on tap.
+  - Calls `store.resetIfNewDay()` and notification refresh in `.task` on the TabView.
 - [x] Update `WaterTrackerApp.swift` to inject `HydrationStore` into the environment and present `MainTrackingView`.
 
 ---

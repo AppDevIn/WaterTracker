@@ -1,55 +1,69 @@
 import SwiftUI
 
-/// The single main screen of WaterTracker: Digital Crown dial + confirm + progress ring.
+/// Two-page swipeable layout: Home (water wave visualization) and Log (preset buttons).
 struct MainTrackingView: View {
 
     @EnvironmentObject var store: HydrationStore
 
-    @State private var pendingAmountML: Double = 0
-    @FocusState private var crownFocused: Bool
+    @State private var selectedPage = 0
 
     var body: some View {
-        VStack(spacing: 8) {
-            HydrationRingView(
-                progress: HydrationProgressCalculator.progressFraction(currentML: store.todayTotalML, goalML: store.cachedGoalML),
+        TabView(selection: $selectedPage) {
+            // Page 1: Home – glanceable animated water visualization
+            WaterWaveView(
+                progress: HydrationProgressCalculator.progressFraction(
+                    currentML: store.todayTotalML,
+                    goalML: store.cachedGoalML
+                ),
                 currentML: store.todayTotalML,
                 goalML: store.cachedGoalML
             )
+            .tag(0)
 
-            Text("Add \(MLFormatter.formatted(max(0, pendingAmountML)))")
-                .font(.body)
-                .foregroundColor(pendingAmountML > 0 ? .primary : .secondary)
-
-            Button {
-                guard pendingAmountML > 0 else { return }
-                store.logIntake(pendingAmountML)
-                pendingAmountML = 0
-            } label: {
-                Text("Log")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.blue)
-            .disabled(pendingAmountML == 0)
+            // Page 2: Log – preset amount buttons
+            LogPageView(store: store)
+                .tag(1)
         }
-        .focusable(true)
-        .focused($crownFocused)
-        .digitalCrownRotation(
-            $pendingAmountML,
-            from: 0,
-            through: 1000,
-            by: 25,
-            sensitivity: .medium,
-            isContinuous: false,
-            isHapticFeedbackEnabled: true
-        )
-        .onAppear {
-            crownFocused = true
-            store.resetIfNewDay()
-        }
+        .tabViewStyle(.page)
         .task {
-            await NotificationScheduler.shared.refreshForCurrentProgress(currentML: store.todayTotalML, goal: store.cachedGoalML)
+            store.resetIfNewDay()
+            await NotificationScheduler.shared.refreshForCurrentProgress(
+                currentML: store.todayTotalML,
+                goal: store.cachedGoalML
+            )
         }
+    }
+}
+
+/// Logging page with preset serving-size buttons.
+private struct LogPageView: View {
+
+    @ObservedObject var store: HydrationStore
+
+    private let presets: [(label: String, amount: Double)] = [
+        ("100 mL", 100),
+        ("250 mL", 250),
+        ("500 mL", 500)
+    ]
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text("Log Water")
+                .font(.headline)
+                .foregroundColor(.blue)
+
+            ForEach(presets, id: \.amount) { preset in
+                Button {
+                    store.logIntake(preset.amount)
+                } label: {
+                    Text(preset.label)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.blue)
+            }
+        }
+        .padding(.horizontal, 8)
     }
 }
 

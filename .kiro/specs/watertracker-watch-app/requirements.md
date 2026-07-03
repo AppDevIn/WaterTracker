@@ -1,15 +1,14 @@
 # WaterTracker – Requirements (EARS Format)
 
-## REQ-1: Digital Crown Intake Logging
+## REQ-1: Preset-Button Intake Logging with Swipe Navigation
 
-**WHEN** the user rotates the Digital Crown on the main screen,
-**THE SYSTEM SHALL** update the pending intake amount in 25 mL increments within the range 0–1000 mL.
+**WHEN** the user swipes left from the Home page,
+**THE SYSTEM SHALL** reveal the Log page containing preset serving-size buttons (100 mL, 250 mL, 500 mL).
 
-**WHEN** the main screen appears,
-**THE SYSTEM SHALL** automatically focus the Digital Crown so rotation is captured without requiring a preceding tap.
+**WHEN** the user taps a preset amount button on the Log page,
+**THE SYSTEM SHALL** add that amount to today's total intake, persist it to UserDefaults, refresh the complication timeline, and re-evaluate notification scheduling.
 
-**WHEN** the user taps the confirm/log button,
-**THE SYSTEM SHALL** add the pending amount to today's total intake, persist it to UserDefaults, reset the pending amount to zero, refresh the complication timeline, and re-evaluate notification scheduling.
+**THE SYSTEM SHALL** use a `TabView` with `.page` tab view style to provide the swipeable two-page navigation between Home and Log pages.
 
 ## REQ-2: HealthKit Goal Read (Never Write)
 
@@ -70,8 +69,10 @@
 
 **THE SYSTEM SHALL NOT** provide any unit conversion or locale-based unit selection.
 
-## REQ-7: Single-Screen v1 Scope
+## REQ-7: Two-Page Swipeable v1 Scope
 
-**THE SYSTEM SHALL** present exactly one screen containing the progress ring, the Digital Crown dial, and the confirm button.
+**THE SYSTEM SHALL** present exactly two pages via a swipeable `TabView`:
+- **Page 1 (Home)**: an animated water wave visualization showing today's progress (no interactive controls).
+- **Page 2 (Log)**: preset serving-size buttons for logging intake.
 
-**THE SYSTEM SHALL NOT** include settings, history, onboarding, or any secondary navigation in v1.
+**THE SYSTEM SHALL NOT** include settings, history, onboarding, or any navigation beyond the two-page swipeable structure in v1.

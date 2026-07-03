@@ -28,8 +28,8 @@ WaterTacker/                              ← repo root (directory name preserve
 ├── WaterTracker Watch App/
 │   ├── WaterTrackerApp.swift             ← @main App entry point
 │   ├── Views/
-│   │   ├── MainTrackingView.swift        ← Crown dial + confirm + progress display
-│   │   └── HydrationRingView.swift       ← Circular progress ring (trimmed Circle)
+│   │   ├── MainTrackingView.swift        ← Two-page TabView (Home wave + Log presets)
+│   │   └── WaterWaveView.swift          ← Animated liquid-fill wave visualization
 │   ├── Models/
 │   │   └── HydrationStore.swift          ← Observable persistence layer (UserDefaults)
 │   ├── Services/

@@ -85,40 +85,32 @@ If the HealthKit entitlement cannot be provisioned under a free Apple Developer 
 ### View Hierarchy
 
 ```
-MainTrackingView
-├── HydrationRingView(progress: todayTotal / goal)
-│   └── ZStack: background Circle + trimmed foreground Circle + center text
-├── Text showing pending amount ("{pendingML} mL")
-└── Button("Log") { store.logIntake(pendingML) }
+MainTrackingView (TabView, .page style)
+├── Page 0: WaterWaveView (Home – glanceable visualization)
+│   └── TimelineView(.animation) → Canvas
+│       ├── Wave layer 1 (cyan→blue gradient, sine-wave surface)
+│       ├── Wave layer 2 (lighter, offset phase for organic look)
+│       └── Overlay: drop.fill icon + "current / goal mL" text
+└── Page 1: LogPageView (Log – preset intake buttons)
+    ├── Text("Log Water") header
+    ├── Button "100 mL" → store.logIntake(100)
+    ├── Button "250 mL" → store.logIntake(250)
+    └── Button "500 mL" → store.logIntake(500)
 ```
 
-### Digital Crown Binding – The Focus Gotcha
+### WaterWaveView – Animated Liquid Fill
 
-```swift
-@State private var pendingAmountML: Double = 0
-@FocusState private var crownFocused: Bool
+Uses `TimelineView(.animation)` driving a `Canvas` that draws two overlapping sine-wave-based liquid surfaces. The wave phase is derived from `timeline.date.timeIntervalSinceReferenceDate`, eliminating the need for `@State` timers. Water level height equals the progress fraction of the container height. A `RoundedRectangle` clip shape fits the watch screen, and a centred text overlay shows current/goal mL via `MLFormatter`.
 
-var body: some View {
-    VStack { ... }
-        .focusable(true)
-        .focused($crownFocused)
-        .digitalCrownRotation(
-            $pendingAmountML,
-            from: 0, through: 1000, by: 25,
-            sensitivity: .medium,
-            isContinuous: false,
-            isHapticFeedbackEnabled: true
-        )
-        .onAppear { crownFocused = true }
-}
-```
+### Navigation
 
-**Critical**: without `.onAppear { crownFocused = true }`, the Digital Crown does nothing until the user taps the screen first. This is a documented watchOS SwiftUI behaviour that trips up most implementations.
+A `TabView` with `.page` tab view style provides the standard watchOS swipe-between-pages pattern. Home (index 0) is shown by default. Swiping left reveals the Log page (index 1).
 
 ### State Flow
 
-- `HydrationStore` is an `@Observable` (or `ObservableObject`) class injected via `.environment`.
-- On confirm: `store.logIntake(pendingAmountML)` → persists → `WidgetCenter.shared.reloadAllTimelines()` → `NotificationScheduler.shared.refreshForCurrentProgress(store.todayTotalML, goal: store.cachedGoalML)`.
+- `HydrationStore` is an `ObservableObject` injected via `.environmentObject`.
+- On preset button tap: `store.logIntake(amount)` → persists → `WidgetCenter.shared.reloadAllTimelines()` → `NotificationScheduler.shared.refreshForCurrentProgress(...)`.
+- `store.resetIfNewDay()` is triggered in the TabView's `.task` modifier.
 
 ## 5. WidgetKit Complication
 
