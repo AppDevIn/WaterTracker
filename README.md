@@ -55,6 +55,7 @@ This project was built with [Kiro](https://kiro.dev)'s spec-driven workflow, orc
 
 - `.kiro/specs/watertracker-watch-app/` — `requirements.md` (EARS-format requirements), `design.md` (technical design), `tasks.md` (implementation checklist) — kept in sync with actual behavior through every product pivot, not just the original plan.
 - `.kiro/steering/` — persistent product/tech/structure context loaded into every session.
-- `.kiro/agents/watertracker-engineer.json` — a custom project-local Kiro agent with hard-won conventions and gotchas baked into its system prompt, set as the workspace default.
+- `.kiro/agents/watertracker-engineer.json` — a custom project-local Kiro agent with hard-won conventions and gotchas baked into its system prompt, set as the workspace default. It also wires an `agentSpawn` hook that runs `git log`/`git status` automatically at session start, so every invocation opens already knowing the real repo state instead of guessing.
+- Two features (pace-aware reminders, experimental sip detection) were built by two `kiro-cli` agents running **concurrently** with disjoint file ownership, to avoid the concurrent-edit collision risk this project hit once already — then manually integrated and re-verified with a full test run.
 
 See [`DEVPOST_WRITEUP.md`](./DEVPOST_WRITEUP.md) for the full "how we used Kiro" write-up.
