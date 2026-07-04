@@ -9,7 +9,9 @@ A standalone Apple Watch hydration tracker - no iPhone companion app required. B
 
 ## The problem
 
-Hydration apps that live on your phone get ignored, because the phone is in your pocket exactly when you're thirsty. Most "watch" hydration apps are really just a phone app with a tiny watch-face widget bolted on - logging a drink still means pulling out your phone, and features like reminders or a hydration goal depend on the phone being nearby. WaterTracker puts the *entire* loop - logging, goals, reminders, voice control, even an on-wrist motion detector - directly on the watch, with no iPhone companion app at all.
+I keep forgetting to drink water. Not because I don't care - because nothing around me ever nudges me at the right moment. My phone sits in my pocket or on a desk, easy to ignore. But my watch is always on my wrist, and it already knows things about my day: what time it is, how far behind I am on my goal, whether I've had anything to drink in the last few hours. It has everything it needs to know *when* to say something - it just never did.
+
+Most "watch" hydration apps don't actually fix this - they're a phone app with a tiny watch-face widget bolted on. Logging a drink still means finding your phone, and reminders still depend on it being nearby. WaterTracker puts the entire loop - logging, goals, reminders, voice control, even an on-wrist motion detector - directly on the watch, with no iPhone companion app at all. And the reminders aren't on a dumb fixed timer: they're pace-aware, computed from how far behind your goal you actually are right now, so the nudge shows up when it matters, not on a schedule that ignores you.
 
 ## Features
 
