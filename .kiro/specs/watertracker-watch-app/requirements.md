@@ -322,3 +322,25 @@ Not all beverages hydrate equally. However, the outdated "caffeine dehydrates yo
 **THE SYSTEM SHALL** show a brief caption indicating the goal is a default fallback (e.g. "Default goal – Health data unavailable"), so the state reads as intentional rather than broken.
 
 **THE SYSTEM SHALL** ensure that `HealthKitGoalService.queryRollingAverage` throws a descriptive error (rather than silently returning a fallback value) when calendar arithmetic fails, so that `fetchGoal()`'s catch block is the single centralized path for all fallback returns — making the `isFromHealthKit` determination always accurate.
+
+## REQ-16: Edit and Delete History Entries
+
+**WHEN** the user swipes left on a history entry row,
+**THE SYSTEM SHALL** reveal a destructive "Delete" action that, when tapped, removes the entry from `todayLogEntries` and subtracts its effective (multiplier-applied) amount (`entry.amountML * entry.drinkType.hydrationMultiplier`) from `todayTotalML`, clamped at a floor of zero.
+
+**WHEN** the user taps on a history entry row,
+**THE SYSTEM SHALL** present an edit sheet pre-populated with the entry's current amount and beverage type, using the same Digital Crown dial and tappable beverage-icon-row interaction pattern as the Log page.
+
+**WHEN** the user taps "Save" on the edit sheet with a valid positive amount,
+**THE SYSTEM SHALL** update the entry's amount and/or beverage type in place (preserving its original id and timestamp), adjusting `todayTotalML` by the delta between the old and new effective amounts (`max(0, todayTotalML - oldEffective + newEffective)`).
+
+**WHEN** the user taps "Delete" on the edit sheet,
+**THE SYSTEM SHALL** perform the same delete behavior as swipe-to-delete (remove entry, subtract effective amount, clamp at zero).
+
+**THE SYSTEM SHALL NOT** allow the edited amount to be zero or negative (same validation floor as normal logging - the Save action is disabled or rejected when the amount is non-positive).
+
+**THE SYSTEM SHALL NOT** re-trigger the goal-reached celebration (`justReachedGoalToday`) from an edit or delete action. This is a correction flow, not a logging flow - a deliberate scope decision.
+
+**THE SYSTEM SHALL** refresh the complication timeline and reschedule notifications after a successful edit or delete, consistent with the existing `logIntake` side-effect behavior.
+
+**THE SYSTEM SHALL** dismiss the edit sheet after a successful Save or Delete action.

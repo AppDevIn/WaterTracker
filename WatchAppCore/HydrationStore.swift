@@ -186,6 +186,72 @@ final class HydrationStore: ObservableObject {
         isGoalFromHealthKit = result.isFromHealthKit
     }
 
+    // MARK: - Edit / Delete (pure, side-effect-free - safe for tests)
+
+    /// Removes a log entry by id, subtracting its effective (multiplier-applied) amount
+    /// from `todayTotalML`. Returns `true` if the entry was found and removed, `false`
+    /// if no matching id existed (no-op).
+    @discardableResult
+    func deleteEntry(_ entry: HydrationLogEntry) -> Bool {
+        guard let index = todayLogEntries.firstIndex(where: { $0.id == entry.id }) else {
+            return false
+        }
+        let existing = todayLogEntries[index]
+        let effectiveML = existing.amountML * existing.drinkType.hydrationMultiplier
+        todayTotalML = max(0, todayTotalML - effectiveML)
+        todayLogEntries.remove(at: index)
+        return true
+    }
+
+    /// Updates an existing log entry's amount and/or drink type in place (preserving its
+    /// original id and timestamp), adjusting `todayTotalML` by the delta between the old
+    /// and new effective amounts. Returns `true` if the entry was found and updated,
+    /// `false` if `newAmountML` is non-positive or no matching id existed (no-op).
+    @discardableResult
+    func updateEntry(_ entry: HydrationLogEntry, newAmountML: Double, newDrinkType: DrinkType) -> Bool {
+        guard newAmountML > 0 else { return false }
+        guard let index = todayLogEntries.firstIndex(where: { $0.id == entry.id }) else {
+            return false
+        }
+        let existing = todayLogEntries[index]
+        let oldEffective = existing.amountML * existing.drinkType.hydrationMultiplier
+        let newEffective = newAmountML * newDrinkType.hydrationMultiplier
+        todayTotalML = max(0, todayTotalML - oldEffective + newEffective)
+        todayLogEntries[index] = HydrationLogEntry(
+            id: existing.id,
+            date: existing.date,
+            amountML: newAmountML,
+            drinkType: newDrinkType
+        )
+        return true
+    }
+
+    // MARK: - Edit / Delete (side-effecting wrappers)
+
+    /// Deletes an entry and triggers complication + notification refresh.
+    /// No-op if the entry id is not found.
+    func deleteLoggedEntry(_ entry: HydrationLogEntry) {
+        guard deleteEntry(entry) else { return }
+
+        WidgetCenter.shared.reloadAllTimelines()
+        let logDate = lastLogDate
+        Task {
+            await NotificationScheduler.shared.refreshForCurrentProgress(currentML: todayTotalML, goal: cachedGoalML, lastLogDate: logDate)
+        }
+    }
+
+    /// Updates an entry and triggers complication + notification refresh.
+    /// No-op if validation fails or the entry id is not found.
+    func updateLoggedEntry(_ entry: HydrationLogEntry, newAmountML: Double, newDrinkType: DrinkType) {
+        guard updateEntry(entry, newAmountML: newAmountML, newDrinkType: newDrinkType) else { return }
+
+        WidgetCenter.shared.reloadAllTimelines()
+        let logDate = lastLogDate
+        Task {
+            await NotificationScheduler.shared.refreshForCurrentProgress(currentML: todayTotalML, goal: cachedGoalML, lastLogDate: logDate)
+        }
+    }
+
     /// Resets today's total to zero if the calendar day has changed since the last reset.
     /// Evaluated lazily on app foreground / complication timeline generation.
     func resetIfNewDay() {

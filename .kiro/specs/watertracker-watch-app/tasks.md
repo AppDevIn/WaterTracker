@@ -312,3 +312,19 @@ Built via a `kiro-cli` agent running concurrently with Task 11. Scoped to entire
 - [x] Verify build passes (`xcodegen generate` + `xcodebuild build`).
 - [x] Verify all tests pass (`xcodebuild test`).
 - [ ] Manual verification: fresh Simulator shows "Default goal – Health data unavailable" on Settings; after seeding HealthKit data and re-foregrounding, shows "From your 14-day average (Health)"; setting a manual goal shows unchanged "Use HealthKit Goal" button behavior.
+
+---
+
+## Task 19: Edit and Delete History Entries
+
+**Satisfies**: REQ-16 (edit and delete history entries)
+
+- [x] Update `.kiro/specs/watertracker-watch-app/requirements.md` - add REQ-16 in EARS format.
+- [x] Update `.kiro/specs/watertracker-watch-app/design.md` - add section 13 describing pure methods, side-effecting wrappers, todayTotalML adjustment math, and edit UI.
+- [x] Update `WatchAppCore/HydrationStore.swift` - add `deleteEntry(_:)` (pure), `updateEntry(_:newAmountML:newDrinkType:)` (pure), `deleteLoggedEntry(_:)` (side-effecting), `updateLoggedEntry(_:newAmountML:newDrinkType:)` (side-effecting).
+- [x] Create `WaterTracker Watch App/Views/EditHistoryEntryView.swift` - crown-dial amount picker + tappable beverage-icon-row (same pattern as LogEntryView), Save and Delete buttons.
+- [x] Update `WaterTracker Watch App/Views/HistoryView.swift` - add swipe-to-delete and tap-to-edit-sheet on each row.
+- [x] Add unit tests to `WaterTrackerTests/HydrationStoreTests.swift` - deleteEntry with multiplier, nonexistent id no-op, updateEntry delta (increase/decrease), drink type change, non-positive rejection, nonexistent id no-op, todayTotalML clamped at 0.
+- [x] Verify build passes (`xcodegen generate` + `xcodebuild build`).
+- [x] Verify all tests pass (`xcodebuild test`).
+- [ ] Manual verification: swipe-to-delete subtracts correct effective amount; tap opens edit sheet with pre-populated values; Save adjusts total correctly; Delete from sheet works identically to swipe; editing an alcohol entry to water increases the effective contribution; crown focuses immediately in edit sheet.

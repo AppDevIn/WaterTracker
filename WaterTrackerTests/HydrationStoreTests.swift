@@ -525,4 +525,219 @@ final class HydrationStoreTests: XCTestCase {
         store.resetToAutoGoal()
         XCTAssertFalse(store.isGoalFromHealthKit, "resetToAutoGoal should not set isGoalFromHealthKit; only a real fetch should")
     }
+
+    // MARK: - deleteEntry (pure, side-effect-free)
+
+    func testDeleteEntrySubtractsEffectiveAmountForAlcohol() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        // Log 500 mL alcohol -> effective = 250
+        store.addIntake(500, drinkType: .alcohol)
+        XCTAssertEqual(store.todayTotalML, 250, accuracy: 0.001)
+        XCTAssertEqual(store.todayLogEntries.count, 1)
+
+        let entry = store.todayLogEntries[0]
+        let result = store.deleteEntry(entry)
+
+        XCTAssertTrue(result)
+        XCTAssertEqual(store.todayTotalML, 0, accuracy: 0.001, "should subtract effective (250), not raw (500)")
+        XCTAssertTrue(store.todayLogEntries.isEmpty)
+    }
+
+    func testDeleteEntrySubtractsEffectiveAmountForWater() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(300, drinkType: .water)
+        store.addIntake(200, drinkType: .water)
+        XCTAssertEqual(store.todayTotalML, 500, accuracy: 0.001)
+
+        let entry = store.todayLogEntries[0] // 300 mL water
+        let result = store.deleteEntry(entry)
+
+        XCTAssertTrue(result)
+        XCTAssertEqual(store.todayTotalML, 200, accuracy: 0.001)
+        XCTAssertEqual(store.todayLogEntries.count, 1)
+    }
+
+    func testDeleteEntryNonexistentIdIsNoOp() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(250)
+        XCTAssertEqual(store.todayTotalML, 250)
+        XCTAssertEqual(store.todayLogEntries.count, 1)
+
+        let fakeEntry = HydrationLogEntry(date: Date(), amountML: 250)
+        let result = store.deleteEntry(fakeEntry)
+
+        XCTAssertFalse(result)
+        XCTAssertEqual(store.todayTotalML, 250, "should be unchanged on no-op")
+        XCTAssertEqual(store.todayLogEntries.count, 1)
+    }
+
+    func testDeleteEntryClampsAtZero() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(100, drinkType: .water)
+        // Manually corrupt total to simulate an inconsistent state
+        store.todayTotalML = 50
+
+        let entry = store.todayLogEntries[0] // effective = 100
+        let result = store.deleteEntry(entry)
+
+        XCTAssertTrue(result)
+        XCTAssertEqual(store.todayTotalML, 0, "should clamp at zero, not go negative")
+    }
+
+    // MARK: - updateEntry (pure, side-effect-free)
+
+    func testUpdateEntryIncreasesAmount() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(200, drinkType: .water)
+        XCTAssertEqual(store.todayTotalML, 200, accuracy: 0.001)
+
+        let entry = store.todayLogEntries[0]
+        let result = store.updateEntry(entry, newAmountML: 500, newDrinkType: .water)
+
+        XCTAssertTrue(result)
+        // Old effective = 200, new effective = 500, delta = +300
+        XCTAssertEqual(store.todayTotalML, 500, accuracy: 0.001)
+        XCTAssertEqual(store.todayLogEntries[0].amountML, 500)
+        XCTAssertEqual(store.todayLogEntries[0].drinkType, .water)
+    }
+
+    func testUpdateEntryDecreasesAmount() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(500, drinkType: .water)
+        XCTAssertEqual(store.todayTotalML, 500, accuracy: 0.001)
+
+        let entry = store.todayLogEntries[0]
+        let result = store.updateEntry(entry, newAmountML: 200, newDrinkType: .water)
+
+        XCTAssertTrue(result)
+        // Old effective = 500, new effective = 200, delta = -300
+        XCTAssertEqual(store.todayTotalML, 200, accuracy: 0.001)
+        XCTAssertEqual(store.todayLogEntries[0].amountML, 200)
+    }
+
+    func testUpdateEntryChangeDrinkTypeAdjustsTotal() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(400, drinkType: .water) // effective = 400
+        XCTAssertEqual(store.todayTotalML, 400, accuracy: 0.001)
+
+        let entry = store.todayLogEntries[0]
+        // Change to alcohol (same raw amount) - effective becomes 400*0.5 = 200
+        let result = store.updateEntry(entry, newAmountML: 400, newDrinkType: .alcohol)
+
+        XCTAssertTrue(result)
+        // Old effective = 400, new effective = 200
+        XCTAssertEqual(store.todayTotalML, 200, accuracy: 0.001)
+        XCTAssertEqual(store.todayLogEntries[0].drinkType, .alcohol)
+        XCTAssertEqual(store.todayLogEntries[0].amountML, 400)
+    }
+
+    func testUpdateEntryChangeDrinkTypeFromAlcoholToWaterIncreasesTotal() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(400, drinkType: .alcohol) // effective = 200
+        XCTAssertEqual(store.todayTotalML, 200, accuracy: 0.001)
+
+        let entry = store.todayLogEntries[0]
+        // Change to water (same raw amount) - effective becomes 400*1.0 = 400
+        let result = store.updateEntry(entry, newAmountML: 400, newDrinkType: .water)
+
+        XCTAssertTrue(result)
+        // Old effective = 200, new effective = 400
+        XCTAssertEqual(store.todayTotalML, 400, accuracy: 0.001)
+        XCTAssertEqual(store.todayLogEntries[0].drinkType, .water)
+    }
+
+    func testUpdateEntryRejectsNonPositiveAmount() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(300, drinkType: .water)
+
+        let entry = store.todayLogEntries[0]
+
+        let resultZero = store.updateEntry(entry, newAmountML: 0, newDrinkType: .water)
+        XCTAssertFalse(resultZero)
+        XCTAssertEqual(store.todayTotalML, 300, accuracy: 0.001, "should be unchanged on rejected update")
+        XCTAssertEqual(store.todayLogEntries[0].amountML, 300)
+
+        let resultNeg = store.updateEntry(entry, newAmountML: -100, newDrinkType: .water)
+        XCTAssertFalse(resultNeg)
+        XCTAssertEqual(store.todayTotalML, 300, accuracy: 0.001)
+    }
+
+    func testUpdateEntryNonexistentIdIsNoOp() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(250, drinkType: .water)
+
+        let fakeEntry = HydrationLogEntry(date: Date(), amountML: 250)
+        let result = store.updateEntry(fakeEntry, newAmountML: 500, newDrinkType: .water)
+
+        XCTAssertFalse(result)
+        XCTAssertEqual(store.todayTotalML, 250, accuracy: 0.001, "should be unchanged on no-op")
+        XCTAssertEqual(store.todayLogEntries.count, 1)
+        XCTAssertEqual(store.todayLogEntries[0].amountML, 250)
+    }
+
+    func testUpdateEntryClampsAtZero() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(500, drinkType: .water)
+        // Manually corrupt total to simulate an inconsistent state
+        store.todayTotalML = 100
+
+        let entry = store.todayLogEntries[0]
+        // Old effective = 500, new effective = 25 -> delta would be 100 - 500 + 25 = -375 -> clamp to 0
+        let result = store.updateEntry(entry, newAmountML: 25, newDrinkType: .water)
+
+        XCTAssertTrue(result)
+        XCTAssertEqual(store.todayTotalML, 0, "should clamp at zero, not go negative")
+    }
+
+    func testUpdateEntryPreservesOriginalIdAndDate() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        let logDate = Date(timeIntervalSinceReferenceDate: 700_000_000)
+        store.addIntake(250, drinkType: .water, at: logDate)
+
+        let entry = store.todayLogEntries[0]
+        let originalId = entry.id
+
+        store.updateEntry(entry, newAmountML: 500, newDrinkType: .coffee)
+
+        XCTAssertEqual(store.todayLogEntries[0].id, originalId, "id must be preserved")
+        XCTAssertEqual(store.todayLogEntries[0].date, logDate, "date must be preserved")
+        XCTAssertEqual(store.todayLogEntries[0].amountML, 500)
+        XCTAssertEqual(store.todayLogEntries[0].drinkType, .coffee)
+    }
 }

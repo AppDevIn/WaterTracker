@@ -503,3 +503,38 @@ The `guard let startDate = ...` inside `queryRollingAverage` now `throw`s this e
 | `isGoalManuallySet` | "Use HealthKit Goal" button + "Goal will sync from Health next time you open the app" (unchanged) |
 | `!isGoalManuallySet && isGoalFromHealthKit` | "From your 14-day average (Health)" |
 | `!isGoalManuallySet && !isGoalFromHealthKit` | "Default goal – Health data unavailable" |
+
+## 13. Edit and Delete History Entries
+
+### Overview
+
+History entries are editable (tap) and deletable (swipe-to-delete or explicit button in the edit sheet). Both operations adjust `todayTotalML` by the entry's effective (multiplier-applied) amount, never the raw amount - ensuring net hydration accounting stays consistent.
+
+### HydrationStore Methods
+
+Two pure (testable, no side effects) methods mirror the existing `addIntake` pattern:
+
+```swift
+func deleteEntry(_ entry: HydrationLogEntry) -> Bool
+func updateEntry(_ entry: HydrationLogEntry, newAmountML: Double, newDrinkType: DrinkType) -> Bool
+```
+
+Two side-effecting wrappers mirror `logIntake`:
+
+```swift
+func deleteLoggedEntry(_ entry: HydrationLogEntry)
+func updateLoggedEntry(_ entry: HydrationLogEntry, newAmountML: Double, newDrinkType: DrinkType)
+```
+
+Wrappers call WidgetCenter.reloadAllTimelines() and NotificationScheduler.refreshForCurrentProgress(...) only when the pure method returns true.
+
+Neither method modifies `justReachedGoalToday` - edits/deletes are correction flows, not logging flows.
+
+### todayTotalML Adjustment
+
+- Delete: `todayTotalML = max(0, todayTotalML - entry.amountML * entry.drinkType.hydrationMultiplier)`
+- Update: `todayTotalML = max(0, todayTotalML - oldEffective + newEffective)` where effective = rawML * multiplier
+
+### Edit UI (EditHistoryEntryView)
+
+A sheet presented on row tap, reusing the same Digital Crown dial + tappable beverage-icon-row pattern from `LogEntryView`. Pre-populated with the entry's current amount and drink type. Contains "Save" and "Delete" buttons. Crown focuses on appear, defocuses on disappear (same pattern as Log/Settings pages).

@@ -1,9 +1,12 @@
 import SwiftUI
 
-/// Read-only list of today's individual log entries, most recent first.
+/// Today's individual log entries with swipe-to-delete and tap-to-edit.
 struct HistoryView: View {
 
     @ObservedObject var store: HydrationStore
+
+    @State private var editingEntry: HydrationLogEntry?
+    @State private var showEditSheet = false
 
     private static let timeFormatter: DateFormatter = {
         let df = DateFormatter()
@@ -23,18 +26,36 @@ struct HistoryView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             List(sortedEntries) { entry in
-                HStack(spacing: 6) {
-                    Image(systemName: entry.drinkType.systemImageName)
-                        .foregroundColor(.blue)
-                        .font(.caption)
-                    Text(Self.timeFormatter.string(from: entry.date))
-                        .foregroundColor(.secondary)
-                    Spacer()
-                    Text(MLFormatter.formatted(entry.amountML))
-                        .fontWeight(.medium)
+                Button {
+                    editingEntry = entry
+                    showEditSheet = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: entry.drinkType.systemImageName)
+                            .foregroundColor(.blue)
+                            .font(.caption)
+                        Text(Self.timeFormatter.string(from: entry.date))
+                            .foregroundColor(.secondary)
+                        Spacer()
+                        Text(MLFormatter.formatted(entry.amountML))
+                            .fontWeight(.medium)
+                    }
                 }
+                .buttonStyle(.plain)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(MLFormatter.safeInt(entry.amountML)) millilitres of \(entry.drinkType.displayName), logged at \(Self.timeFormatter.string(from: entry.date))")
+                .swipeActions(edge: .trailing) {
+                    Button(role: .destructive) {
+                        store.deleteLoggedEntry(entry)
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                    }
+                }
+            }
+            .sheet(isPresented: $showEditSheet) {
+                if let entry = editingEntry {
+                    EditHistoryEntryView(store: store, entry: entry, isPresented: $showEditSheet)
+                }
             }
         }
     }
