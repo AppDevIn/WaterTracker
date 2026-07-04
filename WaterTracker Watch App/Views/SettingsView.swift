@@ -42,6 +42,16 @@ struct SettingsView: View {
                     .font(.caption2)
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
+            } else if store.isGoalFromHealthKit {
+                Text("From your 14-day average (Health)")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+            } else {
+                Text("Default goal - Health data unavailable")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
             }
         }
         .padding(.horizontal, 8)

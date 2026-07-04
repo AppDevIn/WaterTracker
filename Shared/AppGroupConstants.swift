@@ -20,6 +20,9 @@ enum AppGroupConstants {
         /// Timestamp (timeIntervalSince1970 as Double) of the most recent intake log today.
         /// Absent/0 means no log yet today.
         static let lastLogDate = "lastLogDate"
+        /// Whether the current `cachedGoalML` was derived from a real HealthKit query (Bool).
+        /// False when the goal is a fallback value or manually set.
+        static let isGoalFromHealthKit = "isGoalFromHealthKit"
     }
 
     /// Convenience accessor for the shared UserDefaults suite.

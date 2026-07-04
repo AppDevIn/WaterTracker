@@ -290,3 +290,25 @@ Built via a `kiro-cli` agent running concurrently with Task 11. Scoped to entire
 - [x] Verify build passes (`xcodegen generate` + `xcodebuild build`).
 - [x] Verify all tests pass (`xcodebuild test`) — 153 tests, 0 failures.
 - [ ] Manual verification: install on a real Apple Watch, confirm wave animation freezes and sparkle suppresses when wrist drops to AOD state; confirm current/goal mL text and character remain visible; confirm flat dimmed color renders instead of gradient.
+
+---
+
+## Task 18: Goal Source Transparency
+
+**Satisfies**: REQ-15 (goal source tracking and display)
+
+- [x] Add `isGoalFromHealthKit` key to `Shared/AppGroupConstants.swift`.
+- [x] Add `GoalFetchResult` struct and `HealthKitGoalError` enum to `WatchAppCore/HealthKitGoalService.swift`.
+- [x] Fix bug: `queryRollingAverage` now throws `HealthKitGoalError.calendarCalculationFailed` instead of silently returning fallback.
+- [x] Change `fetchGoal()` return type from `Double` to `GoalFetchResult`.
+- [x] Add `@Published var isGoalFromHealthKit: Bool` (persisted) to `WatchAppCore/HydrationStore.swift`.
+- [x] Add `applyFetchedGoal(_:)` method to `HydrationStore` — sets both `cachedGoalML` and `isGoalFromHealthKit`.
+- [x] Update `setManualGoal(_:)` to set `isGoalFromHealthKit = false`.
+- [x] Update `WaterTrackerApp.swift` — `refreshGoalFromHealthKitIfNeeded` uses `GoalFetchResult` and calls `applyFetchedGoal`.
+- [x] Update `WaterTracker Watch App/Views/SettingsView.swift` — show goal source caption (HealthKit origin vs. default fallback) when goal is not manually set.
+- [x] Add unit tests to `WaterTrackerTests/HydrationStoreTests.swift` — default value, persistence across instances, setManualGoal clears flag, applyFetchedGoal sets both, resetToAutoGoal does not set flag to true.
+- [x] Update `.kiro/specs/watertracker-watch-app/requirements.md` — add REQ-15 in EARS format.
+- [x] Update `.kiro/specs/watertracker-watch-app/design.md` — add section 12 describing GoalFetchResult, HealthKitGoalError, HydrationStore integration, and Settings captions.
+- [x] Verify build passes (`xcodegen generate` + `xcodebuild build`).
+- [x] Verify all tests pass (`xcodebuild test`).
+- [ ] Manual verification: fresh Simulator shows "Default goal – Health data unavailable" on Settings; after seeding HealthKit data and re-foregrounding, shows "From your 14-day average (Health)"; setting a manual goal shows unchanged "Use HealthKit Goal" button behavior.

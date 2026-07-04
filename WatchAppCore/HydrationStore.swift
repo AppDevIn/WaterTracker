@@ -34,6 +34,14 @@ final class HydrationStore: ObservableObject {
         didSet { defaults.set(isGoalManuallySet, forKey: AppGroupConstants.Keys.isGoalManuallySet) }
     }
 
+    /// Whether the current `cachedGoalML` was derived from a real HealthKit query (persisted).
+    /// Only set to `true` by a successful HealthKit fetch; set to `false` on manual goal
+    /// override or when the value is a fallback. Enables the Settings UI to show meaningful
+    /// context about the goal's origin.
+    @Published var isGoalFromHealthKit: Bool {
+        didSet { defaults.set(isGoalFromHealthKit, forKey: AppGroupConstants.Keys.isGoalFromHealthKit) }
+    }
+
     /// Transient (non-persisted) flag indicating the user just crossed the daily goal
     /// with the most recent log. The UI reads this to trigger a one-shot celebration
     /// effect, then calls `acknowledgeCelebration()` to clear it.
@@ -79,6 +87,7 @@ final class HydrationStore: ObservableObject {
         self.todayTotalML = defaults.double(forKey: AppGroupConstants.Keys.todayTotalML)
         self.cachedGoalML = defaults.double(forKey: AppGroupConstants.Keys.cachedGoalML)
         self.isGoalManuallySet = defaults.bool(forKey: AppGroupConstants.Keys.isGoalManuallySet)
+        self.isGoalFromHealthKit = defaults.bool(forKey: AppGroupConstants.Keys.isGoalFromHealthKit)
 
         // Decode today's log entries. Uses try? intentionally: unlike AppGroupConstants.sharedDefaults's
         // force-unwrap (which guards a configuration invariant), this protects transient day-scoped data
@@ -158,13 +167,23 @@ final class HydrationStore: ObservableObject {
         guard ml > 0 else { return false }
         cachedGoalML = ml
         isGoalManuallySet = true
+        isGoalFromHealthKit = false
         return true
     }
 
     /// Reverts to automatic (HealthKit-derived) goal mode. Leaves `cachedGoalML` as-is
     /// until the next HealthKit fetch overwrites it on the next app foreground.
+    /// Does NOT set `isGoalFromHealthKit` to true — that only happens when a real
+    /// HealthKit fetch actually succeeds with data.
     func resetToAutoGoal() {
         isGoalManuallySet = false
+    }
+
+    /// Applies a goal fetched from HealthKit, updating both the cached value and
+    /// the source-tracking flag so the Settings UI can show appropriate context.
+    func applyFetchedGoal(_ result: GoalFetchResult) {
+        cachedGoalML = result.goalML
+        isGoalFromHealthKit = result.isFromHealthKit
     }
 
     /// Resets today's total to zero if the calendar day has changed since the last reset.

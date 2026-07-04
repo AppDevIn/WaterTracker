@@ -22,6 +22,7 @@ final class HydrationStoreTests: XCTestCase {
         defaults.removeObject(forKey: AppGroupConstants.Keys.todayLogEntries)
         defaults.removeObject(forKey: AppGroupConstants.Keys.isGoalManuallySet)
         defaults.removeObject(forKey: AppGroupConstants.Keys.lastLogDate)
+        defaults.removeObject(forKey: AppGroupConstants.Keys.isGoalFromHealthKit)
     }
 
     // MARK: - Default goal
@@ -458,5 +459,70 @@ final class HydrationStoreTests: XCTestCase {
 
         XCTAssertEqual(entry.amountML, 200)
         XCTAssertEqual(entry.drinkType, .alcohol)
+    }
+
+    // MARK: - Goal source tracking (isGoalFromHealthKit)
+
+    func testIsGoalFromHealthKitDefaultsToFalse() {
+        let store = HydrationStore()
+        XCTAssertFalse(store.isGoalFromHealthKit)
+    }
+
+    func testIsGoalFromHealthKitPersistsAcrossNewInstance() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store1 = HydrationStore()
+        store1.isGoalFromHealthKit = true
+
+        let store2 = HydrationStore()
+        XCTAssertTrue(store2.isGoalFromHealthKit)
+    }
+
+    func testSetManualGoalSetsIsGoalFromHealthKitToFalse() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.isGoalFromHealthKit = true
+        XCTAssertTrue(store.isGoalFromHealthKit)
+
+        store.setManualGoal(3000)
+        XCTAssertFalse(store.isGoalFromHealthKit, "manual goal override must clear the HealthKit source flag")
+    }
+
+    func testApplyFetchedGoalUpdatesGoalAndSourceFlag() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.applyFetchedGoal(GoalFetchResult(goalML: 2500, isFromHealthKit: true))
+
+        XCTAssertEqual(store.cachedGoalML, 2500)
+        XCTAssertTrue(store.isGoalFromHealthKit)
+    }
+
+    func testApplyFetchedGoalWithFallbackSetsFlagToFalse() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.isGoalFromHealthKit = true  // simulate a previous successful fetch
+        store.applyFetchedGoal(GoalFetchResult(goalML: 2000, isFromHealthKit: false))
+
+        XCTAssertEqual(store.cachedGoalML, 2000)
+        XCTAssertFalse(store.isGoalFromHealthKit, "a fallback result should clear the HealthKit flag")
+    }
+
+    func testResetToAutoGoalDoesNotSetIsGoalFromHealthKitToTrue() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.setManualGoal(3000)
+        XCTAssertFalse(store.isGoalFromHealthKit)
+
+        store.resetToAutoGoal()
+        XCTAssertFalse(store.isGoalFromHealthKit, "resetToAutoGoal should not set isGoalFromHealthKit; only a real fetch should")
     }
 }

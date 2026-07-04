@@ -48,7 +48,8 @@ struct WaterTrackerApp: App {
         // Only overwrite the goal with HealthKit's derived value if the user hasn't
         // explicitly set a manual goal via Settings.
         if !store.isGoalManuallySet {
-            store.cachedGoalML = await HealthKitGoalService.shared.fetchGoal()
+            let result = await HealthKitGoalService.shared.fetchGoal()
+            store.applyFetchedGoal(result)
         }
     }
 }

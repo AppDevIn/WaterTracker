@@ -1,6 +1,24 @@
 import HealthKit
 import Foundation
 
+/// The result of a goal fetch, distinguishing real HealthKit-derived values from fallbacks.
+struct GoalFetchResult {
+    /// The daily goal in millilitres (always > 0).
+    let goalML: Double
+    /// Whether `goalML` was derived from actual HealthKit dietary water data.
+    /// `false` for every fallback path (unavailable, denied, no data, error).
+    let isFromHealthKit: Bool
+}
+
+/// Errors that prevent a successful HealthKit goal computation.
+enum HealthKitGoalError: Error {
+    /// Calendar arithmetic failed (e.g. could not compute a start date 14 days ago).
+    case calendarCalculationFailed
+    /// No days with dietaryWater data in the trailing 14-day window (fresh device/install,
+    /// or a real absence of logged water in HealthKit) - not a successful HealthKit result.
+    case noData
+}
+
 /// Reads the user's hydration data from HealthKit to approximate a daily goal.
 /// Never writes to HealthKit in production — read-only access only.
 ///
@@ -56,26 +74,28 @@ final class HealthKitGoalService {
     /// Queries the trailing 14 days of dietary water data, computes a daily average,
     /// rounds to the nearest 250 mL, and caches the result in shared UserDefaults.
     ///
-    /// Returns the fallback (2000 mL) if HealthKit is unavailable, authorization was
-    /// denied, or there is no data. This function never throws or crashes the caller.
-    func fetchGoal() async -> Double {
+    /// Returns a `GoalFetchResult` indicating both the goal value and whether it was
+    /// derived from real HealthKit data or is a fallback. The fallback (2000 mL) is used
+    /// if HealthKit is unavailable, authorization was denied, or there is no data.
+    /// This function never throws or crashes the caller.
+    func fetchGoal() async -> GoalFetchResult {
         guard HKHealthStore.isHealthDataAvailable() else {
             cacheGoal(fallbackGoal)
-            return fallbackGoal
+            return GoalFetchResult(goalML: fallbackGoal, isFromHealthKit: false)
         }
 
         guard let waterType = HKQuantityType.quantityType(forIdentifier: .dietaryWater) else {
             cacheGoal(fallbackGoal)
-            return fallbackGoal
+            return GoalFetchResult(goalML: fallbackGoal, isFromHealthKit: false)
         }
 
         do {
             let goal = try await queryRollingAverage(for: waterType)
             cacheGoal(goal)
-            return goal
+            return GoalFetchResult(goalML: goal, isFromHealthKit: true)
         } catch {
             cacheGoal(fallbackGoal)
-            return fallbackGoal
+            return GoalFetchResult(goalML: fallbackGoal, isFromHealthKit: false)
         }
     }
 
@@ -88,7 +108,7 @@ final class HealthKitGoalService {
         let now = Date()
 
         guard let startDate = calendar.date(byAdding: .day, value: -14, to: calendar.startOfDay(for: now)) else {
-            return fallbackGoal
+            throw HealthKitGoalError.calendarCalculationFailed
         }
 
         let anchorDate = calendar.startOfDay(for: now)
@@ -136,6 +156,16 @@ final class HealthKitGoalService {
             }
 
             healthStore.execute(query)
+        }
+
+        // No days with data (e.g. a fresh install/device with no dietaryWater samples yet -
+        // exactly the state a clean demo device is likely to be in) is NOT a successful
+        // HealthKit-derived result, even though rollingAverageGoal itself returns the
+        // fallback number without throwing. Throw explicitly here so fetchGoal()'s single
+        // catch block is the only path that ever marks a result as `isFromHealthKit: false` -
+        // otherwise this case would silently look identical to a real, successful query.
+        guard !dailyTotals.isEmpty else {
+            throw HealthKitGoalError.noData
         }
 
         return HydrationGoalMath.rollingAverageGoal(dailyTotalsML: dailyTotals, fallback: fallbackGoal)

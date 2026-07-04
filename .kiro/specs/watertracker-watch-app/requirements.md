@@ -302,3 +302,23 @@ Not all beverages hydrate equally. However, the outdated "caffeine dehydrates yo
 **THE SYSTEM SHALL NOT** start or continue the hydration character's periodic blink animation timer.
 
 **THE SYSTEM SHALL** combine `isLuminanceReduced` and `accessibilityReduceMotion` into a single derived condition for animation gating, so both states trigger the same static rendering path without code duplication.
+
+## REQ-15: Goal Source Transparency
+
+**THE SYSTEM SHALL** track whether the current daily goal (`cachedGoalML`) was derived from a successful HealthKit query or is a fallback/default value, persisting this as a Bool (`isGoalFromHealthKit`) in the shared App Group UserDefaults store.
+
+**THE SYSTEM SHALL** set `isGoalFromHealthKit` to `true` ONLY when `HealthKitGoalService.fetchGoal()` successfully computes a rolling average from real dietary water data — never from any other code path.
+
+**WHEN** the user sets a manual goal via the Settings page,
+**THE SYSTEM SHALL** set `isGoalFromHealthKit` to `false` (a manually-chosen value is by definition not HealthKit-derived).
+
+**WHEN** the user taps "Use HealthKit Goal" to revert to automatic mode,
+**THE SYSTEM SHALL NOT** set `isGoalFromHealthKit` to `true` — this only clears `isGoalManuallySet`; the actual source flag is determined by the next successful HealthKit fetch.
+
+**WHEN** the Settings page is displayed and the goal is not manually set and `isGoalFromHealthKit` is true,
+**THE SYSTEM SHALL** show a brief caption indicating the goal's HealthKit origin (e.g. "From your 14-day average (Health)").
+
+**WHEN** the Settings page is displayed and the goal is not manually set and `isGoalFromHealthKit` is false,
+**THE SYSTEM SHALL** show a brief caption indicating the goal is a default fallback (e.g. "Default goal – Health data unavailable"), so the state reads as intentional rather than broken.
+
+**THE SYSTEM SHALL** ensure that `HealthKitGoalService.queryRollingAverage` throws a descriptive error (rather than silently returning a fallback value) when calendar arithmetic fails, so that `fetchGoal()`'s catch block is the single centralized path for all fallback returns — making the `isFromHealthKit` determination always accurate.

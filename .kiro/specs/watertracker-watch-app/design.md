@@ -460,3 +460,46 @@ Rather than introducing a separate code path, AOD support reuses the existing Re
 - Pace status caption (unchanged)
 - Hydration character with appropriate mood face (static, no blink)
 - Water fill level at correct height (static, flat dimmed color)
+
+## 12. Goal Source Transparency
+
+### Problem
+
+`HealthKitGoalService.fetchGoal()` previously returned a plain `Double` with no way to distinguish a real HealthKit-derived 14-day rolling average from the 2000 mL fallback (used when HealthKit is unavailable, denied, has no data, or encounters an error). The Settings page showed just a number with zero context.
+
+### Solution: GoalFetchResult
+
+```swift
+struct GoalFetchResult {
+    let goalML: Double
+    let isFromHealthKit: Bool
+}
+```
+
+`fetchGoal()` now returns `GoalFetchResult`. `isFromHealthKit` is `true` only when `queryRollingAverage` succeeds with real computed data — every fallback path (including a new `HealthKitGoalError.calendarCalculationFailed` throw for the previously-silent inline fallback) returns `false`.
+
+### HealthKitGoalError
+
+```swift
+enum HealthKitGoalError: Error {
+    case calendarCalculationFailed
+}
+```
+
+The `guard let startDate = ...` inside `queryRollingAverage` now `throw`s this error instead of silently returning `fallbackGoal` — making `fetchGoal()`'s `catch` block the single centralized fallback path, and the `isFromHealthKit` determination always accurate.
+
+### HydrationStore Integration
+
+`isGoalFromHealthKit: Bool` is persisted via the App Group key `isGoalFromHealthKit` and follows these state transitions:
+
+- `applyFetchedGoal(_:)` — sets both `cachedGoalML` and `isGoalFromHealthKit` from the `GoalFetchResult`.
+- `setManualGoal(_:)` — sets `isGoalFromHealthKit = false` (manual override is never HealthKit-derived).
+- `resetToAutoGoal()` — does NOT set `isGoalFromHealthKit = true`; only clears `isGoalManuallySet`. The next real HealthKit fetch determines the flag.
+
+### Settings UI Captions
+
+| Condition | Caption |
+|-----------|---------|
+| `isGoalManuallySet` | "Use HealthKit Goal" button + "Goal will sync from Health next time you open the app" (unchanged) |
+| `!isGoalManuallySet && isGoalFromHealthKit` | "From your 14-day average (Health)" |
+| `!isGoalManuallySet && !isGoalFromHealthKit` | "Default goal – Health data unavailable" |
