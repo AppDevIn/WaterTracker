@@ -51,13 +51,14 @@ struct WaterWaveView: View {
         .accessibilityLabel(accessibilityDescription)
     }
 
-    // MARK: - Progressive Color
+    // MARK: - Always-On Display Color
 
-    /// Compute the primary wave color based on current progress.
-    private var progressColor: Color {
-        let (r, g, b) = HydrationColorInterpolation.waterColorComponents(forProgress: progress)
-        return Color(red: r, green: g, blue: b)
-    }
+    /// A fixed, contrast-tested blue used for the AOD flat fill and the character, independent
+    /// of the vivid progress-interpolated hue. A linear dim-down of that hue was tried first,
+    /// but it disproportionately crushed the already-dark high-progress end (contrast ratio
+    /// against the background dropped to ~1.8:1 - illegible for a display whose whole purpose
+    /// is legibility). Progress is still fully conveyed via fill height, not fill color, in AOD.
+    private static let aodFillColor = Color(red: 0.30, green: 0.50, blue: 0.80)
 
     // MARK: - Mood
 
@@ -81,9 +82,8 @@ struct WaterWaveView: View {
             let (r, g, b) = HydrationColorInterpolation.waterColorComponents(forProgress: progress)
 
             if isLuminanceReduced {
-                // AOD: single flat, dimmed color — strong contrast, no gradient subtlety
-                let dimFactor: Double = 0.65
-                let dimmedColor = Color(red: r * dimFactor, green: g * dimFactor, blue: b * dimFactor)
+                // AOD: single flat, fixed-contrast color — strong contrast, no gradient subtlety.
+                // Deliberately NOT derived from the progress-interpolated hue (see aodFillColor).
                 let flatPath = wavePath(
                     in: size,
                     waterHeight: waterHeight,
@@ -91,7 +91,7 @@ struct WaterWaveView: View {
                     amplitude: 0,
                     frequency: 2.5
                 )
-                context.fill(flatPath, with: .color(dimmedColor))
+                context.fill(flatPath, with: .color(Self.aodFillColor))
             } else {
                 let baseColor = Color(red: r, green: g, blue: b)
                 let lighterColor = Color(red: min(r + 0.1, 1.0), green: min(g + 0.1, 1.0), blue: min(b + 0.05, 1.0))
@@ -131,7 +131,8 @@ struct WaterWaveView: View {
                 HydrationCharacterView(
                     progress: progress,
                     mood: currentMood,
-                    reduceMotion: animationsDisabled,
+                    animationsDisabled: animationsDisabled,
+                    fillColorOverride: isLuminanceReduced ? Self.aodFillColor : nil,
                     size: 30
                 )
                 Text("\(MLFormatter.formatted(currentML)) / \(MLFormatter.formatted(goalML))")

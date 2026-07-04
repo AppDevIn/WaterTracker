@@ -18,8 +18,15 @@ struct HydrationCharacterView: View {
     /// Current facial expression.
     let mood: HydrationMood
 
-    /// Whether Reduce Motion is active (disables idle blink animation).
-    let reduceMotion: Bool
+    /// Whether continuous animation (the idle blink) should be suppressed - true for either
+    /// Reduce Motion or Always-On Display. Computed once by the caller (WaterWaveView), which
+    /// already reads both relevant environment values - this view does not re-read
+    /// `isLuminanceReduced` itself, to avoid two sources of truth for the same condition.
+    let animationsDisabled: Bool
+
+    /// When non-nil (AOD), overrides the progress-interpolated fill color with a fixed,
+    /// contrast-safe color instead - see `WaterWaveView.aodFillColor` for why.
+    var fillColorOverride: Color? = nil
 
     /// Overall size of the character (width & height).
     var size: CGFloat = 32
@@ -29,11 +36,6 @@ struct HydrationCharacterView: View {
     /// Owns the blink loop's lifetime so swiping away and back to this page (which re-fires
     /// `onAppear`) can't stack up multiple concurrent blink loops all driving `blinkPhase`.
     @State private var blinkTask: Task<Void, Never>?
-
-    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
-
-    /// Combined condition: suppress blink timer in both Reduce Motion and AOD states.
-    private var blinkDisabled: Bool { reduceMotion || isLuminanceReduced }
 
     var body: some View {
         ZStack {
@@ -58,7 +60,7 @@ struct HydrationCharacterView: View {
                 .frame(width: size, height: size)
         }
         .onAppear {
-            if !blinkDisabled {
+            if !animationsDisabled {
                 startBlinkTimer()
             }
         }
@@ -66,11 +68,29 @@ struct HydrationCharacterView: View {
             blinkTask?.cancel()
             blinkTask = nil
         }
+        .onChange(of: animationsDisabled) { disabled in
+            // React to AOD engaging/disengaging (or Reduce Motion toggling) mid-session, not
+            // just at appear/disappear - a wrist-down AOD transition is a normal, frequent
+            // event while this view stays on screen, unlike a one-off accessibility toggle.
+            // Single-parameter onChange(of:perform:) deliberately used - the newer two-
+            // parameter (oldValue, newValue) overload requires watchOS 10+, and this project
+            // targets watchOS 9.0.
+            if disabled {
+                blinkTask?.cancel()
+                blinkTask = nil
+                blinkPhase = false
+            } else if blinkTask == nil {
+                startBlinkTimer()
+            }
+        }
     }
 
     // MARK: - Fill Color
 
     private var filledColor: Color {
+        if let fillColorOverride {
+            return fillColorOverride
+        }
         let (r, g, b) = HydrationColorInterpolation.waterColorComponents(forProgress: progress)
         return Color(red: r, green: g, blue: b)
     }
@@ -251,9 +271,9 @@ private struct FillClipShape: Shape {
 struct HydrationCharacterView_Previews: PreviewProvider {
     static var previews: some View {
         VStack(spacing: 12) {
-            HydrationCharacterView(progress: 0.3, mood: .worried, reduceMotion: false)
-            HydrationCharacterView(progress: 0.6, mood: .happy, reduceMotion: false)
-            HydrationCharacterView(progress: 1.0, mood: .celebrating, reduceMotion: false)
+            HydrationCharacterView(progress: 0.3, mood: .worried, animationsDisabled: false)
+            HydrationCharacterView(progress: 0.6, mood: .happy, animationsDisabled: false)
+            HydrationCharacterView(progress: 1.0, mood: .celebrating, animationsDisabled: false)
         }
     }
 }
