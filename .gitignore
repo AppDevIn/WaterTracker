@@ -34,3 +34,6 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots
 fastlane/test_output
+
+# Personal working docs (not part of the submission)
+DEMO_SCRIPT.md
