@@ -19,6 +19,9 @@ struct WaterWaveView: View {
     /// Optional pace status text shown as a small caption below the mL text.
     var paceStatusText: String? = nil
 
+    /// Whether the user is currently behind their expected hydration pace.
+    var isBehindPace: Bool = false
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -43,13 +46,38 @@ struct WaterWaveView: View {
         .accessibilityLabel(accessibilityDescription)
     }
 
+    // MARK: - Progressive Color
+
+    /// Compute the primary wave color based on current progress.
+    private var progressColor: Color {
+        let (r, g, b) = HydrationColorInterpolation.waterColorComponents(forProgress: progress)
+        return Color(red: r, green: g, blue: b)
+    }
+
+    // MARK: - Mood
+
+    private var currentMood: HydrationMood {
+        if showCelebration {
+            return .celebrating
+        } else if isBehindPace {
+            return .worried
+        } else {
+            return .happy
+        }
+    }
+
     // MARK: - Extracted Canvas + Overlays
 
     private func waveCanvas(phase: Double, waveAmplitude: Double) -> some View {
         Canvas { context, size in
             let waterHeight = size.height * progress
 
-            // Layer 1: darker wave (behind)
+            // Derive two wave gradient colors from the interpolated progress color
+            let (r, g, b) = HydrationColorInterpolation.waterColorComponents(forProgress: progress)
+            let baseColor = Color(red: r, green: g, blue: b)
+            let lighterColor = Color(red: min(r + 0.1, 1.0), green: min(g + 0.1, 1.0), blue: min(b + 0.05, 1.0))
+
+            // Layer 1: slightly lighter wave (behind)
             let wave1 = wavePath(
                 in: size,
                 waterHeight: waterHeight,
@@ -58,12 +86,12 @@ struct WaterWaveView: View {
                 frequency: 2.5
             )
             context.fill(wave1, with: .linearGradient(
-                Gradient(colors: [.cyan.opacity(0.6), .blue.opacity(0.7)]),
+                Gradient(colors: [lighterColor.opacity(0.7), baseColor.opacity(0.8)]),
                 startPoint: CGPoint(x: size.width / 2, y: size.height - waterHeight),
                 endPoint: CGPoint(x: size.width / 2, y: size.height)
             ))
 
-            // Layer 2: lighter wave (in front)
+            // Layer 2: full-strength wave (in front)
             let wave2 = wavePath(
                 in: size,
                 waterHeight: waterHeight,
@@ -72,7 +100,7 @@ struct WaterWaveView: View {
                 frequency: 3.0
             )
             context.fill(wave2, with: .linearGradient(
-                Gradient(colors: [.cyan.opacity(0.8), .blue.opacity(0.9)]),
+                Gradient(colors: [lighterColor.opacity(0.85), baseColor]),
                 startPoint: CGPoint(x: size.width / 2, y: size.height - waterHeight),
                 endPoint: CGPoint(x: size.width / 2, y: size.height)
             ))
@@ -80,12 +108,15 @@ struct WaterWaveView: View {
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(alignment: .center) {
             VStack(spacing: 2) {
-                Image(systemName: "drop.fill")
-                    .foregroundColor(.white)
-                    .font(.title3)
+                HydrationCharacterView(
+                    progress: progress,
+                    mood: currentMood,
+                    reduceMotion: reduceMotion,
+                    size: 30
+                )
                 Text("\(MLFormatter.formatted(currentML)) / \(MLFormatter.formatted(goalML))")
                     .font(.caption2)
-                    .fontWeight(.medium)
+                    .fontWeight(.bold)
                     .foregroundColor(.white)
                     .multilineTextAlignment(.center)
                 if let paceStatusText {

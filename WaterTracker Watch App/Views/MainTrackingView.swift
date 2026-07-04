@@ -24,6 +24,11 @@ struct MainTrackingView: View {
                     currentML: store.todayTotalML,
                     goalML: store.cachedGoalML,
                     now: Date()
+                ),
+                isBehindPace: ReminderScheduling.isBehindPace(
+                    currentML: store.todayTotalML,
+                    now: Date(),
+                    goalML: store.cachedGoalML
                 )
             )
             .tag(0)

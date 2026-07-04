@@ -149,6 +149,12 @@ Uses `TimelineView(.animation)` driving a `Canvas` that draws two overlapping si
 
 An optional `showCelebration: Bool` parameter (default `false`) enables a sparkle overlay — a handful of `Image(systemName: "sparkle")` particles animated with scale, rotation, and opacity using `.animation(.easeInOut.repeatCount(3, autoreverses: true))`. The overlay is controlled by the parent via `store.justReachedGoalToday`.
 
+### Progressive Water Color & Hydration Character
+
+The wave gradient color shifts progressively from light sky-blue (at 0% intake) to deep rich blue (at 100%/goal) using `HydrationColorInterpolation.waterColorComponents(forProgress:)` — a pure, framework-free function in `Shared/` that linearly interpolates RGB channels and clamps progress to [0, 1]. Both wave layers derive their fill from this interpolated color (one slightly lighter for depth).
+
+The SF Symbol `drop.fill` icon is replaced by `HydrationCharacterView` — a custom Bezier teardrop shape filled from the bottom proportional to progress (using the same interpolated color), with an expressive face whose mood reflects hydration state: `.happy` (on track), `.worried` (behind pace, from `isBehindPace: Bool`), or `.celebrating` (goal just reached). A subtle periodic blink animation runs when Reduce Motion is off. Both the progressive color and character face read from the same `progress` and pace-status data already used elsewhere — no new data sources.
+
 ### Goal-Reached Celebration State
 
 `HydrationStore.justReachedGoalToday` is a transient (non-persisted, in-memory only) `@Published` flag. `addIntake(_:)` sets it to `true` when `HydrationProgressCalculator.justReachedGoal(previousML:currentML:goalML:)` detects the exact below→at/above transition. `MainTrackingView` uses `.task(id: store.justReachedGoalToday)` to play `WKInterfaceDevice.current().play(.success)` once, wait 2.5 seconds, then call `store.acknowledgeCelebration()` to clear the flag — ensuring the sparkle overlay renders exactly once per goal crossing per day.
