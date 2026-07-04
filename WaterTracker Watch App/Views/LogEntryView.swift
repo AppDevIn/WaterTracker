@@ -14,10 +14,11 @@ struct LogEntryView: View {
     @FocusState private var crownFocused: Bool
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text("Log Water")
-                .font(.headline)
-                .foregroundColor(.blue)
+        VStack(spacing: 6) {
+            Text(MLFormatter.formatted(pendingAmountML))
+                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
                 #if DEBUG
                 // Local testing only - never compiled into release builds. Long-press to
                 // fire a notification in ~10s and visually confirm delivery without waiting
@@ -27,26 +28,39 @@ struct LogEntryView: View {
                 }
                 #endif
 
-            Text(MLFormatter.formatted(pendingAmountML))
-                .font(.title2)
-                .fontWeight(.semibold)
-
-            // Compact beverage-type picker
-            Picker("Beverage", selection: $selectedDrinkType) {
+            // Tappable beverage-type row - deliberately NOT a wheel Picker, which would
+            // compete with the Digital Crown already bound to the amount below and only be
+            // reachable via a fiddly scroll gesture on a sliver of screen. Direct taps work
+            // regardless of crown focus, and every option is visible and labeled at once.
+            HStack(spacing: 6) {
                 ForEach(DrinkType.allCases, id: \.self) { type in
-                    Image(systemName: type.systemImageName)
-                        .tag(type)
-                        .accessibilityLabel(type.displayName)
+                    Button {
+                        selectedDrinkType = type
+                    } label: {
+                        Image(systemName: type.systemImageName)
+                            .font(.system(size: 14))
+                            .frame(width: 30, height: 30)
+                            .background(
+                                Circle().fill(selectedDrinkType == type ? Color.blue : Color.white.opacity(0.15))
+                            )
+                            .foregroundColor(.white)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(type.displayName)
+                    .accessibilityAddTraits(selectedDrinkType == type ? [.isSelected] : [])
                 }
             }
-            .pickerStyle(.wheel)
-            .frame(height: 32)
+
+            Text(selectedDrinkType.displayName)
+                .font(.caption2)
+                .foregroundColor(.secondary)
 
             if selectedDrinkType == .alcohol {
-                Text("Only \(MLFormatter.formatted(pendingAmountML * DrinkType.alcohol.hydrationMultiplier)) will count toward your goal (rough estimate, varies with ABV & pace)")
+                Text("Only \(MLFormatter.formatted(pendingAmountML * DrinkType.alcohol.hydrationMultiplier)) counts toward your goal")
                     .font(.caption2)
                     .foregroundColor(.orange)
                     .multilineTextAlignment(.center)
+                    .lineLimit(2)
             }
 
             Button {
