@@ -76,95 +76,76 @@ struct HydrationCharacterView: View {
     private var faceView: some View {
         Canvas { context, canvasSize in
             let midX = canvasSize.width / 2
-            // Position eyes in the upper-middle of the droplet body (slightly above center)
-            let eyeY = canvasSize.height * 0.42
-            let eyeSpacing = canvasSize.width * 0.16
-            let eyeWidth: CGFloat = canvasSize.width * 0.08
-            let eyeHeight: CGFloat = canvasSize.height * 0.09
+            let eyeY = canvasSize.height * 0.40
+            let eyeSpacing = canvasSize.width * 0.15
+            let eyeSize: CGFloat = canvasSize.width * 0.11
 
             // Blink scaling (when blinkPhase is true, flatten eyes)
             let eyeScaleY: CGFloat = blinkPhase ? 0.15 : 1.0
 
             switch mood {
             case .happy, .worried:
-                // Eyes: small dark ellipses
+                // Eyes: small dark filled circles, clearly separated dots.
                 let leftEyeRect = CGRect(
-                    x: midX - eyeSpacing - eyeWidth / 2,
-                    y: eyeY - (eyeHeight * eyeScaleY) / 2,
-                    width: eyeWidth,
-                    height: eyeHeight * eyeScaleY
+                    x: midX - eyeSpacing - eyeSize / 2,
+                    y: eyeY - (eyeSize * eyeScaleY) / 2,
+                    width: eyeSize,
+                    height: eyeSize * eyeScaleY
                 )
                 let rightEyeRect = CGRect(
-                    x: midX + eyeSpacing - eyeWidth / 2,
-                    y: eyeY - (eyeHeight * eyeScaleY) / 2,
-                    width: eyeWidth,
-                    height: eyeHeight * eyeScaleY
+                    x: midX + eyeSpacing - eyeSize / 2,
+                    y: eyeY - (eyeSize * eyeScaleY) / 2,
+                    width: eyeSize,
+                    height: eyeSize * eyeScaleY
                 )
-                context.fill(Path(ellipseIn: leftEyeRect), with: .color(.black.opacity(0.75)))
-                context.fill(Path(ellipseIn: rightEyeRect), with: .color(.black.opacity(0.75)))
+                context.fill(Path(ellipseIn: leftEyeRect), with: .color(.black.opacity(0.8)))
+                context.fill(Path(ellipseIn: rightEyeRect), with: .color(.black.opacity(0.8)))
 
             case .celebrating:
-                // Happy closed eyes (^ arcs)
-                let arcWidth = eyeWidth * 1.5
-                let leftArcCenter = CGPoint(x: midX - eyeSpacing, y: eyeY)
-                let rightArcCenter = CGPoint(x: midX + eyeSpacing, y: eyeY)
-
-                var leftArc = Path()
-                leftArc.addArc(
-                    center: leftArcCenter,
-                    radius: arcWidth,
-                    startAngle: .degrees(200),
-                    endAngle: .degrees(340),
-                    clockwise: false
-                )
-                context.stroke(leftArc, with: .color(.black.opacity(0.75)), lineWidth: 1.2)
-
-                var rightArc = Path()
-                rightArc.addArc(
-                    center: rightArcCenter,
-                    radius: arcWidth,
-                    startAngle: .degrees(200),
-                    endAngle: .degrees(340),
-                    clockwise: false
-                )
-                context.stroke(rightArc, with: .color(.black.opacity(0.75)), lineWidth: 1.2)
+                // Closed happy eyes: two short upward-curving strokes (^ ^).
+                let halfWidth = eyeSize * 0.55
+                for centerX in [midX - eyeSpacing, midX + eyeSpacing] {
+                    var arc = Path()
+                    arc.move(to: CGPoint(x: centerX - halfWidth, y: eyeY + eyeSize * 0.15))
+                    arc.addQuadCurve(
+                        to: CGPoint(x: centerX + halfWidth, y: eyeY + eyeSize * 0.15),
+                        control: CGPoint(x: centerX, y: eyeY - eyeSize * 0.55)
+                    )
+                    context.stroke(arc, with: .color(.black.opacity(0.8)), lineWidth: 1.3)
+                }
             }
 
-            // Mouth
-            let mouthY = canvasSize.height * 0.58
-            let mouthWidth = canvasSize.width * 0.22
+            // Mouth: a single small quadratic curve - predictable at tiny sizes, unlike a
+            // large-radius arc (an earlier version used addArc here and it rendered as an
+            // oversized blob dominating the droplet rather than a small subtle mouth).
+            let mouthY = canvasSize.height * 0.60
+            let mouthHalfWidth = canvasSize.width * 0.13
 
             var mouthPath = Path()
             switch mood {
             case .happy:
-                // Simple upward smile arc
-                mouthPath.addArc(
-                    center: CGPoint(x: midX, y: mouthY - mouthWidth * 0.2),
-                    radius: mouthWidth,
-                    startAngle: .degrees(20),
-                    endAngle: .degrees(160),
-                    clockwise: true
+                // Gentle upward smile: control point below the endpoints.
+                mouthPath.move(to: CGPoint(x: midX - mouthHalfWidth, y: mouthY))
+                mouthPath.addQuadCurve(
+                    to: CGPoint(x: midX + mouthHalfWidth, y: mouthY),
+                    control: CGPoint(x: midX, y: mouthY + canvasSize.height * 0.09)
                 )
             case .worried:
-                // Downward frown arc
-                mouthPath.addArc(
-                    center: CGPoint(x: midX, y: mouthY + mouthWidth * 0.5),
-                    radius: mouthWidth,
-                    startAngle: .degrees(200),
-                    endAngle: .degrees(340),
-                    clockwise: true
+                // Gentle downward frown: control point above the endpoints.
+                mouthPath.move(to: CGPoint(x: midX - mouthHalfWidth * 0.7, y: mouthY + canvasSize.height * 0.03))
+                mouthPath.addQuadCurve(
+                    to: CGPoint(x: midX + mouthHalfWidth * 0.7, y: mouthY + canvasSize.height * 0.03),
+                    control: CGPoint(x: midX, y: mouthY - canvasSize.height * 0.06)
                 )
             case .celebrating:
-                // Bigger upward smile
-                mouthPath.addArc(
-                    center: CGPoint(x: midX, y: mouthY - mouthWidth * 0.3),
-                    radius: mouthWidth * 1.2,
-                    startAngle: .degrees(15),
-                    endAngle: .degrees(165),
-                    clockwise: true
+                // Bigger, wider smile.
+                mouthPath.move(to: CGPoint(x: midX - mouthHalfWidth * 1.3, y: mouthY - canvasSize.height * 0.02))
+                mouthPath.addQuadCurve(
+                    to: CGPoint(x: midX + mouthHalfWidth * 1.3, y: mouthY - canvasSize.height * 0.02),
+                    control: CGPoint(x: midX, y: mouthY + canvasSize.height * 0.15)
                 )
             }
-            context.stroke(mouthPath, with: .color(.black.opacity(0.75)), lineWidth: 1.2)
+            context.stroke(mouthPath, with: .color(.black.opacity(0.8)), lineWidth: 1.4)
         }
         .allowsHitTesting(false)
     }
