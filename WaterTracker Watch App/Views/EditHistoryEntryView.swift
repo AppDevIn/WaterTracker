@@ -7,16 +7,16 @@ struct EditHistoryEntryView: View {
 
     @ObservedObject var store: HydrationStore
     let entry: HydrationLogEntry
-    @Binding var isPresented: Bool
+
+    @Environment(\.dismiss) private var dismiss
 
     @State private var editAmountML: Double
     @State private var editDrinkType: DrinkType
     @FocusState private var crownFocused: Bool
 
-    init(store: HydrationStore, entry: HydrationLogEntry, isPresented: Binding<Bool>) {
+    init(store: HydrationStore, entry: HydrationLogEntry) {
         self.store = store
         self.entry = entry
-        self._isPresented = isPresented
         self._editAmountML = State(initialValue: entry.amountML)
         self._editDrinkType = State(initialValue: entry.drinkType)
     }
@@ -63,7 +63,7 @@ struct EditHistoryEntryView: View {
             HStack(spacing: 8) {
                 Button {
                     store.updateLoggedEntry(entry, newAmountML: editAmountML, newDrinkType: editDrinkType)
-                    isPresented = false
+                    dismiss()
                 } label: {
                     Text("Save")
                         .frame(maxWidth: .infinity)
@@ -74,7 +74,7 @@ struct EditHistoryEntryView: View {
 
                 Button(role: .destructive) {
                     store.deleteLoggedEntry(entry)
-                    isPresented = false
+                    dismiss()
                 } label: {
                     Image(systemName: "trash")
                 }

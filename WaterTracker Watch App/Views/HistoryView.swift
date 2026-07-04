@@ -5,8 +5,12 @@ struct HistoryView: View {
 
     @ObservedObject var store: HydrationStore
 
+    /// Drives the edit sheet via `.sheet(item:)` rather than a separate `showEditSheet` Bool -
+    /// tying the sheet's view identity to the specific entry's id guarantees `EditHistoryEntryView`
+    /// gets fresh `@State` per entry, even if a second edit is opened right after the first
+    /// dismisses (a plain `isPresented: Bool` sheet can reuse the same view node and retain
+    /// stale State across two different entries, since the Bool's identity doesn't change).
     @State private var editingEntry: HydrationLogEntry?
-    @State private var showEditSheet = false
 
     private static let timeFormatter: DateFormatter = {
         let df = DateFormatter()
@@ -28,7 +32,6 @@ struct HistoryView: View {
             List(sortedEntries) { entry in
                 Button {
                     editingEntry = entry
-                    showEditSheet = true
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: entry.drinkType.systemImageName)
@@ -52,10 +55,8 @@ struct HistoryView: View {
                     }
                 }
             }
-            .sheet(isPresented: $showEditSheet) {
-                if let entry = editingEntry {
-                    EditHistoryEntryView(store: store, entry: entry, isPresented: $showEditSheet)
-                }
+            .sheet(item: $editingEntry) { entry in
+                EditHistoryEntryView(store: store, entry: entry)
             }
         }
     }
