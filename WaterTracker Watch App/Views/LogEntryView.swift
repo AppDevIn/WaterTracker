@@ -10,10 +10,11 @@ struct LogEntryView: View {
     let onLogged: () -> Void
 
     @State private var pendingAmountML: Double = 0
+    @State private var selectedDrinkType: DrinkType = .water
     @FocusState private var crownFocused: Bool
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 8) {
             Text("Log Water")
                 .font(.headline)
                 .foregroundColor(.blue)
@@ -30,13 +31,32 @@ struct LogEntryView: View {
                 .font(.title2)
                 .fontWeight(.semibold)
 
+            // Compact beverage-type picker
+            Picker("Beverage", selection: $selectedDrinkType) {
+                ForEach(DrinkType.allCases, id: \.self) { type in
+                    Image(systemName: type.systemImageName)
+                        .tag(type)
+                }
+            }
+            .pickerStyle(.wheel)
+            .frame(height: 32)
+
+            if selectedDrinkType == .alcohol {
+                Text("Rough estimate — varies with ABV & pace")
+                    .font(.caption2)
+                    .foregroundColor(.orange)
+                    .multilineTextAlignment(.center)
+            }
+
             Button {
                 let amount = pendingAmountML
+                let drinkType = selectedDrinkType
                 guard amount > 0 else { return }
                 // Zero immediately (not after logIntake) so a second tap queued before
                 // SwiftUI applies .disabled() can't re-enter and log a duplicate entry.
                 pendingAmountML = 0
-                store.logIntake(amount)
+                selectedDrinkType = .water
+                store.logIntake(amount, drinkType: drinkType)
                 onLogged()
             } label: {
                 Text("Log")

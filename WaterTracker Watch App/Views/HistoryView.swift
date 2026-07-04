@@ -23,7 +23,10 @@ struct HistoryView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             List(sortedEntries) { entry in
-                HStack {
+                HStack(spacing: 6) {
+                    Image(systemName: entry.drinkType.systemImageName)
+                        .foregroundColor(.blue)
+                        .font(.caption)
                     Text(Self.timeFormatter.string(from: entry.date))
                         .foregroundColor(.secondary)
                     Spacer()

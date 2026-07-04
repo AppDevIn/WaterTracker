@@ -372,3 +372,42 @@ Both intent types are plain (non-isolated) structs. Their `perform()` methods us
 ### File Location
 
 All AppIntents code lives in `WaterTracker Watch App/Intents/` — app-only UI-adjacent code, not shared with the widget extension or tests. No project.yml edits needed (existing natural-directory source globbing picks up new subdirectories automatically).
+
+## 9. Beverage Type Model & Effective Hydration
+
+### DrinkType Enum
+
+```swift
+enum DrinkType: String, Codable, CaseIterable {
+    case water, coffee, tea, sportsDrink, alcohol
+
+    var displayName: String { ... }          // "Water", "Coffee", "Tea", "Sports Drink", "Alcohol"
+    var systemImageName: String { ... }      // SF Symbols per type
+    var hydrationMultiplier: Double { ... }  // 1.0 for most, 0.5 for alcohol
+}
+```
+
+Lives in `Shared/DrinkType.swift` — a pure, framework-free value type with no dependencies, consistent with how `HydrationGoalMath`, `ReminderScheduling`, and `SipGestureClassifier` are placed.
+
+### Effective vs. Raw Amount Split
+
+- **Raw amount** (`HydrationLogEntry.amountML`): what the user reported drinking — stored as-is for History display ("250 mL Coffee").
+- **Effective amount** (`rawAmountML * drinkType.hydrationMultiplier`): the net hydration contribution added to `todayTotalML`.
+
+This split means `todayTotalML` accurately reflects net hydration (e.g. 250 mL of alcohol contributes only 125 mL to the daily total), while History shows what the user actually consumed.
+
+### HydrationLogEntry Extension
+
+A `drinkType: DrinkType` field is added to `HydrationLogEntry`. Custom `init(from:)` uses `decodeIfPresent` and defaults to `.water` for backward compatibility with data persisted before this feature.
+
+### HydrationStore Changes
+
+`addIntake(_:drinkType:at:)` gains a `drinkType: DrinkType = .water` parameter. The raw amount is stored in the log entry; `todayTotalML` is incremented by `rawML * drinkType.hydrationMultiplier`. `logIntake(_:drinkType:)` threads through the drink type to `addIntake`.
+
+### LogEntryView Picker
+
+A compact horizontal Picker (segmented or inline wheel) lets the user select a beverage type. Defaults to `.water`. Resets to `.water` after each log. When `.alcohol` is selected, a brief caveat caption is displayed.
+
+### HistoryView
+
+Each row shows the drink type's SF Symbol icon alongside the existing time and raw amount text.

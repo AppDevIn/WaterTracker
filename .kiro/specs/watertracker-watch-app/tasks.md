@@ -239,3 +239,22 @@ Built via a `kiro-cli` agent running concurrently with Task 11. Scoped to entire
 - [x] Verify build passes (`xcodegen generate` + `xcodebuild build`) — no project.yml edits needed (natural-directory source globbing).
 - [x] Verify all existing tests still pass (`xcodebuild test`) — no new tests needed (intents are thin wrappers calling already-tested `HydrationStore` methods).
 - [ ] Manual verification: invoke "Log water in WaterTracker" via Siri on a real device or Simulator Siri; confirm dialog response; verify complication updates; invoke "Check hydration progress in WaterTracker" and confirm accurate remaining-intake dialog.
+
+---
+
+## Task 15: Beverage Type Logging with Net Hydration Multipliers
+
+**Satisfies**: REQ-12 (beverage type logging with hydration multipliers)
+
+- [x] Update `.kiro/specs/watertracker-watch-app/requirements.md` — add REQ-12 in EARS format covering DrinkType enum, multiplier table with evidence-based reasoning, effective vs. raw amount split, backward-compatible decode, beverage picker, history icons, alcohol caveat.
+- [x] Update `.kiro/specs/watertracker-watch-app/design.md` — add section 9 describing DrinkType model, effective vs. raw amount architecture, HydrationLogEntry extension, HydrationStore changes, LogEntryView picker, and HistoryView icon display.
+- [x] Create `Shared/DrinkType.swift` — pure, framework-free `enum DrinkType: String, Codable, CaseIterable` with `displayName`, `systemImageName`, and `hydrationMultiplier` computed properties.
+- [x] Update `WatchAppCore/HydrationLogEntry.swift` — add `drinkType: DrinkType` field with custom `init(from:)` using `decodeIfPresent` defaulting to `.water` for backward compatibility.
+- [x] Update `WatchAppCore/HydrationStore.swift` — add `drinkType: DrinkType = .water` parameter to `addIntake` and `logIntake`; raw amount stored in entry, effective amount (`raw * multiplier`) added to `todayTotalML`.
+- [x] Update `WaterTracker Watch App/Views/LogEntryView.swift` — add compact beverage-type Picker defaulting to `.water`, pass through to `logIntake`, reset after each log, show alcohol caveat when selected.
+- [x] Update `WaterTracker Watch App/Views/HistoryView.swift` — show drink type SF Symbol icon alongside each entry's time and raw amount.
+- [x] Create `WaterTrackerTests/DrinkTypeTests.swift` — verify each case's multiplier, displayName, systemImageName.
+- [x] Extend `WaterTrackerTests/HydrationStoreTests.swift` — test multiplier application to todayTotalML, raw amount in entry, default (.water) backward compatibility, JSON decode without drinkType key defaults to .water.
+- [x] Verify build passes (`xcodegen generate` + `xcodebuild build`).
+- [x] Verify all tests pass (`xcodebuild test`).
+- [ ] Manual verification: select Coffee on Log page, log 250 mL, confirm todayTotalML increments by 250; select Alcohol, log 250 mL, confirm todayTotalML increments by 125; History shows correct icons and raw amounts; picker resets to Water after each log.

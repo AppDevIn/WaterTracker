@@ -213,3 +213,43 @@ Research on automatic drink detection via wrist accelerometer/gyroscope patterns
 **THE SYSTEM SHALL** operate on the `HydrationStore.shared` singleton — never instantiate a fresh `HydrationStore()` — ensuring voice-logged intake is immediately consistent with the in-app UI and complication.
 
 **THE SYSTEM SHALL NOT** require any new entitlements or capabilities beyond what the project already has (AppIntents framework is available on watchOS 9+ with no additional provisioning).
+
+## REQ-12: Beverage Type Logging with Net Hydration Multipliers
+
+### Rationale & Evidence Base
+
+Not all beverages hydrate equally. However, the outdated "caffeine dehydrates you" advice has been comprehensively debunked by modern evidence: for moderate intake, the water content of coffee and tea fully offsets caffeine's mild diuretic effect, making them effectively equivalent to water for net hydration. The multipliers below reflect current scientific consensus:
+
+| Beverage | Multiplier | Reasoning |
+|----------|-----------|-----------|
+| Water | 1.0x | Baseline |
+| Coffee | 1.0x | Moderate caffeine intake does not meaningfully dehydrate; water content offsets the mild diuretic effect |
+| Tea | 1.0x | Same reasoning as coffee |
+| Sports Drink | 1.0x | Broadly comparable to water for ordinary (non-heavy-sweat) hydration |
+| Alcohol | 0.5x | Dose-dependent diuretic effect; single conservative multiplier as a simplification (this project does not distinguish beer vs. wine ABV) |
+
+**Simplification caveat (displayed in-app for Alcohol)**: "Alcohol hydration is a rough estimate. Real-world effect varies with ABV, drinking pace, and body weight — higher ABV and faster drinking mean more dehydration."
+
+### Requirements (EARS Format)
+
+**THE SYSTEM SHALL** allow the user to select a beverage type (Water, Coffee, Tea, Sports Drink, Alcohol) when logging intake on the Log page, defaulting to Water so the existing water-only logging flow is unchanged unless the user explicitly picks something else.
+
+**THE SYSTEM SHALL** define a `DrinkType` enum with cases: `water`, `coffee`, `tea`, `sportsDrink`, `alcohol`, each carrying a `hydrationMultiplier`, `displayName`, and `systemImageName`.
+
+**WHEN** the user taps "Log" with a selected beverage type,
+**THE SYSTEM SHALL** apply the beverage's `hydrationMultiplier` when computing the amount added to `todayTotalML` (the effective/net hydration contribution), such that `todayTotalML += rawAmountML * drinkType.hydrationMultiplier`.
+
+**THE SYSTEM SHALL** store the raw (un-multiplied) amount the user reported drinking in the `HydrationLogEntry`, so that the History page accurately reflects what the user actually consumed (e.g. "250 mL Wine" not "125 mL Wine").
+
+**THE SYSTEM SHALL** persist the selected `drinkType` in each `HydrationLogEntry` (Codable, backward-compatible: entries from before this feature decode with `drinkType` defaulting to `.water`).
+
+**THE SYSTEM SHALL** display each history entry's beverage type icon (SF Symbol via `drinkType.systemImageName`) alongside the existing time and raw amount in the History view.
+
+**WHEN** the user selects the Alcohol beverage type,
+**THE SYSTEM SHALL** display the simplification caveat text (see above) on the Log page to inform the user of the approximation.
+
+**THE SYSTEM SHALL** reset the beverage type picker back to `.water` after each successful log (consistent with the amount dial resetting to 0).
+
+**THE SYSTEM SHALL NOT** modify the existing Siri/AppIntents LogWaterIntent for this iteration — voice logging remains water-only.
+
+**THE SYSTEM SHALL NOT** modify any existing call sites that use `addIntake` or `logIntake` without a `drinkType` argument — default parameter `.water` preserves full backward compatibility.

@@ -107,8 +107,8 @@ final class HydrationStore: ObservableObject {
 
     /// Logs a water intake amount, adding it to today's total and persisting.
     /// Non-positive amounts are ignored and trigger no side effects.
-    func logIntake(_ ml: Double) {
-        guard addIntake(ml) else { return }
+    func logIntake(_ ml: Double, drinkType: DrinkType = .water) {
+        guard addIntake(ml, drinkType: drinkType) else { return }
 
         WidgetCenter.shared.reloadAllTimelines()
 
@@ -125,12 +125,17 @@ final class HydrationStore: ObservableObject {
     /// `date` is test-only: every production call site (`logIntake`) relies on the default
     /// `Date()`. Only tests should ever pass an explicit value, to assert exact timestamps
     /// deterministically - never backdate a real user log from application code.
+    ///
+    /// The raw amount is stored in the log entry (for accurate History display); the
+    /// effective amount (`rawML * drinkType.hydrationMultiplier`) is what increments
+    /// `todayTotalML`, reflecting net hydration contribution.
     @discardableResult
-    func addIntake(_ ml: Double, at date: Date = Date()) -> Bool {
+    func addIntake(_ ml: Double, drinkType: DrinkType = .water, at date: Date = Date()) -> Bool {
         guard ml > 0 else { return false }
         let previousML = todayTotalML
-        todayTotalML += ml
-        todayLogEntries.append(HydrationLogEntry(date: date, amountML: ml))
+        let effectiveML = ml * drinkType.hydrationMultiplier
+        todayTotalML += effectiveML
+        todayLogEntries.append(HydrationLogEntry(date: date, amountML: ml, drinkType: drinkType))
         lastLogDate = date
         // Check if this specific intake crossed the goal for the first time today
         if HydrationProgressCalculator.justReachedGoal(previousML: previousML, currentML: todayTotalML, goalML: cachedGoalML) {

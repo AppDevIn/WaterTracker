@@ -362,4 +362,101 @@ final class HydrationStoreTests: XCTestCase {
         // since it's literally the same object - not just the same persisted UserDefaults value.
         XCTAssertEqual(HydrationStore.shared.todayTotalML, 250)
     }
+
+    // MARK: - Beverage type / hydration multiplier
+
+    func testAddIntakeWithAlcoholAppliesHalfMultiplierToTotal() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(250, drinkType: .alcohol)
+
+        // Effective = 250 * 0.5 = 125
+        XCTAssertEqual(store.todayTotalML, 125, accuracy: 0.001)
+    }
+
+    func testAddIntakeWithAlcoholStoresRawAmountInEntry() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(250, drinkType: .alcohol)
+
+        XCTAssertEqual(store.todayLogEntries.count, 1)
+        XCTAssertEqual(store.todayLogEntries[0].amountML, 250, "raw amount should be stored, not effective")
+        XCTAssertEqual(store.todayLogEntries[0].drinkType, .alcohol)
+    }
+
+    func testAddIntakeWithCoffeeAppliesFullMultiplierToTotal() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(300, drinkType: .coffee)
+
+        // Coffee multiplier is 1.0, so effective == raw
+        XCTAssertEqual(store.todayTotalML, 300, accuracy: 0.001)
+        XCTAssertEqual(store.todayLogEntries[0].drinkType, .coffee)
+    }
+
+    func testAddIntakeDefaultDrinkTypeIsWater() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(250) // No drinkType argument — should default to .water
+
+        XCTAssertEqual(store.todayTotalML, 250, "water multiplier is 1.0")
+        XCTAssertEqual(store.todayLogEntries[0].drinkType, .water)
+    }
+
+    func testMixedBeverageTypesAccumulateCorrectly() {
+        let today = HydrationProgressCalculator.dayString(for: Date())
+        defaults.set(today, forKey: AppGroupConstants.Keys.lastResetDate)
+
+        let store = HydrationStore()
+        store.addIntake(500, drinkType: .water)      // +500
+        store.addIntake(250, drinkType: .coffee)     // +250
+        store.addIntake(200, drinkType: .alcohol)    // +100
+
+        XCTAssertEqual(store.todayTotalML, 850, accuracy: 0.001)
+        XCTAssertEqual(store.todayLogEntries.count, 3)
+    }
+
+    // MARK: - Backward-compatible JSON decode (missing drinkType key)
+
+    func testDecodingEntryWithoutDrinkTypeKeyDefaultsToWater() throws {
+        // Simulate old persisted data: JSON without the "drinkType" key
+        let json = """
+        {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "date": 700000000,
+            "amountML": 250
+        }
+        """.data(using: .utf8)!
+
+        let decoder = JSONDecoder()
+        let entry = try decoder.decode(HydrationLogEntry.self, from: json)
+
+        XCTAssertEqual(entry.amountML, 250)
+        XCTAssertEqual(entry.drinkType, .water, "missing drinkType should default to .water")
+    }
+
+    func testDecodingEntryWithDrinkTypeKeyPreservesValue() throws {
+        let json = """
+        {
+            "id": "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
+            "date": 700000000,
+            "amountML": 200,
+            "drinkType": "alcohol"
+        }
+        """.data(using: .utf8)!
+
+        let decoder = JSONDecoder()
+        let entry = try decoder.decode(HydrationLogEntry.self, from: json)
+
+        XCTAssertEqual(entry.amountML, 200)
+        XCTAssertEqual(entry.drinkType, .alcohol)
+    }
 }
