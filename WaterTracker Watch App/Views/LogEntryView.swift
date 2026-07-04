@@ -79,7 +79,7 @@ struct LogEntryView: View {
             isContinuous: false,
             isHapticFeedbackEnabled: true
         )
-        .accessibilityLabel("Water amount")
+        .accessibilityLabel("\(selectedDrinkType.displayName) amount")
         .accessibilityValue(MLFormatter.formatted(pendingAmountML))
         .onAppear { crownFocused = true }
         .onDisappear { crownFocused = false }
