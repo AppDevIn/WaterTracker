@@ -21,6 +21,7 @@ struct SipDetectionView: View {
 
             Toggle("Experimental", isOn: $isEnabled)
                 .tint(.blue)
+                .accessibilityLabel("Experimental sip detection, uses wrist motion to suggest logging water")
 
             Text("May not always detect sips correctly — you'll always be asked to confirm before anything is logged.")
                 .font(.caption2)

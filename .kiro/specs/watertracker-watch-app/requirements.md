@@ -253,3 +253,33 @@ Not all beverages hydrate equally. However, the outdated "caffeine dehydrates yo
 **THE SYSTEM SHALL NOT** modify the existing Siri/AppIntents LogWaterIntent for this iteration — voice logging remains water-only.
 
 **THE SYSTEM SHALL NOT** modify any existing call sites that use `addIntake` or `logIntake` without a `drinkType` argument — default parameter `.water` preserves full backward compatibility.
+
+## REQ-13: Accessibility Support
+
+### VoiceOver Labels & Values
+
+**THE SYSTEM SHALL** provide a combined VoiceOver accessibility label on the Home page's water wave visualization that announces today's progress as a single coherent sentence (e.g. "750 of 2000 millilitres, 38 percent of daily goal, 250 millilitres behind pace") rather than allowing VoiceOver to read disconnected Canvas-drawn fragments.
+
+**THE SYSTEM SHALL** suppress VoiceOver child traversal on the WaterWaveView container (since Canvas-drawn content has no inherent accessibility semantics) via `.accessibilityElement(children: .ignore)`.
+
+**THE SYSTEM SHALL** provide accessibility labels and values for all interactive Digital Crown dials (Log page amount, Settings page goal) so VoiceOver announces the current dialed value and the control's purpose without requiring visual inspection.
+
+**THE SYSTEM SHALL** provide accessibility labels for each beverage-type picker option (using `DrinkType.displayName`) since SF Symbol icons alone have no meaningful VoiceOver text.
+
+**THE SYSTEM SHALL** provide combined accessibility labels for each History list row that announce the drink type, raw amount, and logged time as one coherent phrase (e.g. "250 millilitres of Coffee, logged at 3:45 PM").
+
+**THE SYSTEM SHALL** provide an accessibility label for the Sip Detection toggle that describes its purpose.
+
+### Reduce Motion
+
+**WHEN** the system `accessibilityReduceMotion` setting is enabled,
+**THE SYSTEM SHALL** freeze or significantly reduce the continuous wave animation on the Home page (rendering at a fixed phase rather than a continuously advancing timeline-driven phase).
+
+**WHEN** the system `accessibilityReduceMotion` setting is enabled and a goal-reached celebration triggers,
+**THE SYSTEM SHALL** display the celebration overlay as a static sparkle image (no animated scale, rotation, or opacity transitions) rather than the fully animated particle effect.
+
+### Dynamic Type
+
+**THE SYSTEM SHALL** use SwiftUI semantic text styles (`.headline`, `.title2`, `.caption2`, `.body`, `.footnote`, etc.) for all user-facing text content to ensure compatibility with the system Dynamic Type accessibility setting.
+
+**THE SYSTEM SHALL NOT** use hardcoded fixed pixel-size fonts (`.font(.system(size: N))`) for text content that communicates information to the user. Fixed sizes are acceptable only for decorative icon glyphs whose visual size is intentionally independent of Dynamic Type.

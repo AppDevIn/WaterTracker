@@ -411,3 +411,25 @@ A compact horizontal Picker (segmented or inline wheel) lets the user select a b
 ### HistoryView
 
 Each row shows the drink type's SF Symbol icon alongside the existing time and raw amount text.
+
+## 10. Accessibility Support
+
+### VoiceOver Strategy
+
+WaterWaveView uses `Canvas`-based rendering which has no inherent accessibility semantics. The entire view is wrapped with `.accessibilityElement(children: .ignore)` and a single combined `.accessibilityLabel` that announces progress as one coherent sentence (e.g. "750 of 2000 millilitres, 38 percent of daily goal, On track"). The label is built from the same `currentML`, `goalML`, and `paceStatusText` values already passed to the view.
+
+Digital Crown dials on the Log and Settings pages use `.accessibilityLabel` on the focusable container and `.accessibilityValue` reflecting the current dialed amount via `MLFormatter`, so VoiceOver announces purpose and value without visual inspection.
+
+History rows use a combined `.accessibilityLabel` per row (e.g. "250 millilitres of Coffee, logged at 3:45 PM") to avoid disconnected fragment reading.
+
+The beverage-type picker items use `.accessibilityLabel(type.displayName)` on each `Image` so VoiceOver reads "Water", "Coffee", etc. instead of the raw SF Symbol name.
+
+### Reduce Motion
+
+`WaterWaveView` reads `@Environment(\.accessibilityReduceMotion)`. When true, the `TimelineView` schedule switches from `.animation` to `.everyMinute` and the phase passed to the wave path is fixed at `0`, producing a static liquid level with no continuous undulation.
+
+`CelebrationSparkleOverlay` reads the same environment value. When reduce motion is on, sparkle particles render at full opacity and default scale with no animation (a static sparkle field rather than pulsing particles).
+
+### Dynamic Type
+
+All user-facing text uses SwiftUI semantic styles (`.headline`, `.title2`, `.caption2`, `.body`, `.footnote`). The one hardcoded `.font(.system(size: 10))` is a decorative sparkle icon glyph in the celebration overlay, intentionally fixed-size.

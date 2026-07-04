@@ -33,6 +33,8 @@ struct HistoryView: View {
                     Text(MLFormatter.formatted(entry.amountML))
                         .fontWeight(.medium)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(MLFormatter.safeInt(entry.amountML)) millilitres of \(entry.drinkType.displayName), logged at \(Self.timeFormatter.string(from: entry.date))")
             }
         }
     }

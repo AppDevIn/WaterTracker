@@ -36,6 +36,7 @@ struct LogEntryView: View {
                 ForEach(DrinkType.allCases, id: \.self) { type in
                     Image(systemName: type.systemImageName)
                         .tag(type)
+                        .accessibilityLabel(type.displayName)
                 }
             }
             .pickerStyle(.wheel)
@@ -78,6 +79,8 @@ struct LogEntryView: View {
             isContinuous: false,
             isHapticFeedbackEnabled: true
         )
+        .accessibilityLabel("Water amount")
+        .accessibilityValue(MLFormatter.formatted(pendingAmountML))
         .onAppear { crownFocused = true }
         .onDisappear { crownFocused = false }
     }

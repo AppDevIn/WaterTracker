@@ -19,64 +19,19 @@ struct WaterWaveView: View {
     /// Optional pace status text shown as a small caption below the mL text.
     var paceStatusText: String? = nil
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        TimelineView(.animation) { timeline in
-            let phase = timeline.date.timeIntervalSinceReferenceDate
-            Canvas { context, size in
-                // Draw two overlapping wave layers for organic look
-                let waterHeight = size.height * progress
-
-                // Layer 1: darker wave (behind)
-                let wave1 = wavePath(
-                    in: size,
-                    waterHeight: waterHeight,
-                    phase: phase * 1.5,
-                    amplitude: 4,
-                    frequency: 2.5
-                )
-                context.fill(wave1, with: .linearGradient(
-                    Gradient(colors: [.cyan.opacity(0.6), .blue.opacity(0.7)]),
-                    startPoint: CGPoint(x: size.width / 2, y: size.height - waterHeight),
-                    endPoint: CGPoint(x: size.width / 2, y: size.height)
-                ))
-
-                // Layer 2: lighter wave (in front)
-                let wave2 = wavePath(
-                    in: size,
-                    waterHeight: waterHeight,
-                    phase: phase * 2.0 + 1.2,
-                    amplitude: 3,
-                    frequency: 3.0
-                )
-                context.fill(wave2, with: .linearGradient(
-                    Gradient(colors: [.cyan.opacity(0.8), .blue.opacity(0.9)]),
-                    startPoint: CGPoint(x: size.width / 2, y: size.height - waterHeight),
-                    endPoint: CGPoint(x: size.width / 2, y: size.height)
-                ))
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(alignment: .center) {
-                VStack(spacing: 2) {
-                    Image(systemName: "drop.fill")
-                        .foregroundColor(.white)
-                        .font(.title3)
-                    Text("\(MLFormatter.formatted(currentML)) / \(MLFormatter.formatted(goalML))")
-                        .font(.caption2)
-                        .fontWeight(.medium)
-                        .foregroundColor(.white)
-                        .multilineTextAlignment(.center)
-                    if let paceStatusText {
-                        Text(paceStatusText)
-                            .font(.caption2)
-                            .foregroundColor(.white)
-                            .opacity(0.85)
-                    }
-                }
-                .shadow(color: .black.opacity(0.4), radius: 2, x: 0, y: 1)
-            }
-            .overlay {
-                if showCelebration {
-                    CelebrationSparkleOverlay()
+        Group {
+            if reduceMotion {
+                // Static render — no continuous animation, flat liquid surface
+                waveCanvas(phase: 0, waveAmplitude: 0)
+            } else {
+                TimelineView(.animation) { timeline in
+                    waveCanvas(
+                        phase: timeline.date.timeIntervalSinceReferenceDate,
+                        waveAmplitude: 1.0
+                    )
                 }
             }
         }
@@ -84,6 +39,85 @@ struct WaterWaveView: View {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(Color.black.opacity(0.3))
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityDescription)
+    }
+
+    // MARK: - Extracted Canvas + Overlays
+
+    private func waveCanvas(phase: Double, waveAmplitude: Double) -> some View {
+        Canvas { context, size in
+            let waterHeight = size.height * progress
+
+            // Layer 1: darker wave (behind)
+            let wave1 = wavePath(
+                in: size,
+                waterHeight: waterHeight,
+                phase: phase * 1.5,
+                amplitude: 4 * waveAmplitude,
+                frequency: 2.5
+            )
+            context.fill(wave1, with: .linearGradient(
+                Gradient(colors: [.cyan.opacity(0.6), .blue.opacity(0.7)]),
+                startPoint: CGPoint(x: size.width / 2, y: size.height - waterHeight),
+                endPoint: CGPoint(x: size.width / 2, y: size.height)
+            ))
+
+            // Layer 2: lighter wave (in front)
+            let wave2 = wavePath(
+                in: size,
+                waterHeight: waterHeight,
+                phase: phase * 2.0 + 1.2,
+                amplitude: 3 * waveAmplitude,
+                frequency: 3.0
+            )
+            context.fill(wave2, with: .linearGradient(
+                Gradient(colors: [.cyan.opacity(0.8), .blue.opacity(0.9)]),
+                startPoint: CGPoint(x: size.width / 2, y: size.height - waterHeight),
+                endPoint: CGPoint(x: size.width / 2, y: size.height)
+            ))
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(alignment: .center) {
+            VStack(spacing: 2) {
+                Image(systemName: "drop.fill")
+                    .foregroundColor(.white)
+                    .font(.title3)
+                Text("\(MLFormatter.formatted(currentML)) / \(MLFormatter.formatted(goalML))")
+                    .font(.caption2)
+                    .fontWeight(.medium)
+                    .foregroundColor(.white)
+                    .multilineTextAlignment(.center)
+                if let paceStatusText {
+                    Text(paceStatusText)
+                        .font(.caption2)
+                        .foregroundColor(.white)
+                        .opacity(0.85)
+                }
+            }
+            .shadow(color: .black.opacity(0.4), radius: 2, x: 0, y: 1)
+        }
+        .overlay {
+            if showCelebration {
+                CelebrationSparkleOverlay(reduceMotion: reduceMotion)
+            }
+        }
+    }
+
+    // MARK: - Accessibility
+
+    private var accessibilityDescription: String {
+        let current = MLFormatter.safeInt(currentML)
+        let goal = MLFormatter.safeInt(goalML)
+        let percent = goalML > 0 ? Int((currentML / goalML * 100).rounded()) : 0
+
+        var description = "\(current) of \(goal) millilitres, \(percent) percent of daily goal"
+
+        if let paceStatusText {
+            description += ", \(paceStatusText)"
+        }
+
+        return description
     }
 
     // MARK: - Wave Path Generation
@@ -123,7 +157,10 @@ struct WaterWaveView: View {
 
 /// A brief animated sparkle effect using simple SwiftUI primitives.
 /// Renders a handful of small sparkle particles that fade in/out with random offsets.
+/// When `reduceMotion` is true, particles render statically at full opacity with no animation.
 private struct CelebrationSparkleOverlay: View {
+
+    let reduceMotion: Bool
 
     @State private var animate = false
 
@@ -146,15 +183,15 @@ private struct CelebrationSparkleOverlay: View {
                 Image(systemName: "sparkle")
                     .font(.system(size: 10))
                     .foregroundColor(.yellow)
-                    .opacity(animate ? 1.0 : 0.0)
-                    .scaleEffect(animate ? 1.2 : 0.3)
-                    .rotationEffect(.degrees(animate ? 30 : -30))
+                    .opacity(reduceMotion ? 1.0 : (animate ? 1.0 : 0.0))
+                    .scaleEffect(reduceMotion ? 1.0 : (animate ? 1.2 : 0.3))
+                    .rotationEffect(reduceMotion ? .zero : .degrees(animate ? 30 : -30))
                     .position(
                         x: geo.size.width * p.x,
                         y: geo.size.height * p.y
                     )
                     .animation(
-                        .easeInOut(duration: 0.7)
+                        reduceMotion ? nil : .easeInOut(duration: 0.7)
                             .repeatCount(3, autoreverses: true)
                             .delay(p.delay),
                         value: animate
@@ -162,7 +199,11 @@ private struct CelebrationSparkleOverlay: View {
             }
         }
         .allowsHitTesting(false)
-        .onAppear { animate = true }
+        .onAppear {
+            if !reduceMotion {
+                animate = true
+            }
+        }
     }
 }
 

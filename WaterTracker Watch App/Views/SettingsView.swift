@@ -56,6 +56,8 @@ struct SettingsView: View {
             isContinuous: false,
             isHapticFeedbackEnabled: true
         )
+        .accessibilityLabel("Daily goal")
+        .accessibilityValue(MLFormatter.formatted(goalAmountML))
         .onAppear {
             goalAmountML = store.cachedGoalML
             crownFocused = true

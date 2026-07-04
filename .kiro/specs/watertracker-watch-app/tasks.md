@@ -258,3 +258,21 @@ Built via a `kiro-cli` agent running concurrently with Task 11. Scoped to entire
 - [x] Verify build passes (`xcodegen generate` + `xcodebuild build`).
 - [x] Verify all tests pass (`xcodebuild test`).
 - [ ] Manual verification: select Coffee on Log page, log 250 mL, confirm todayTotalML increments by 250; select Alcohol, log 250 mL, confirm todayTotalML increments by 125; History shows correct icons and raw amounts; picker resets to Water after each log.
+
+---
+
+## Task 16: Accessibility Support (VoiceOver, Reduce Motion, Dynamic Type)
+
+**Satisfies**: REQ-13 (accessibility support)
+
+- [x] Update `.kiro/specs/watertracker-watch-app/requirements.md` — add REQ-13 in EARS format covering VoiceOver labels/values, Reduce Motion, Dynamic Type.
+- [x] Update `.kiro/specs/watertracker-watch-app/design.md` — add section 10 describing VoiceOver strategy, Reduce Motion gating, and Dynamic Type compliance.
+- [x] Update `WaterTracker Watch App/Views/WaterWaveView.swift` — add `.accessibilityElement(children: .ignore)` + combined `.accessibilityLabel` announcing progress/pace; read `@Environment(\.accessibilityReduceMotion)` to freeze wave phase and disable celebration sparkle animation when enabled.
+- [x] Update `WaterTracker Watch App/Views/LogEntryView.swift` — add `.accessibilityLabel("Water amount")` + `.accessibilityValue` on the crown container; add `.accessibilityLabel(type.displayName)` on each picker `Image`.
+- [x] Update `WaterTracker Watch App/Views/HistoryView.swift` — add combined `.accessibilityLabel` per row announcing drink type, amount, and time.
+- [x] Update `WaterTracker Watch App/Views/SettingsView.swift` — add `.accessibilityLabel("Daily goal")` + `.accessibilityValue` on the crown container.
+- [x] Update `WaterTracker Watch App/Views/SipDetectionView.swift` — add `.accessibilityLabel` on the toggle describing its purpose.
+- [x] Verify no hardcoded `.font(.system(size:))` on user-facing text content (only decorative sparkle icon glyph — acceptable).
+- [x] Verify build passes (`xcodegen generate` + `xcodebuild build`).
+- [x] Verify all tests pass (`xcodebuild test`).
+- [ ] Manual verification: enable VoiceOver on watchOS Simulator, confirm coherent reading on all pages; toggle Reduce Motion in accessibility settings, confirm wave animation freezes and celebration shows static sparkles.
