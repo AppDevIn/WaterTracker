@@ -25,7 +25,8 @@ struct LogWaterIntent: AppIntent {
             let store = HydrationStore.shared
             store.logIntake(Double(amount))
             let remaining = max(0, store.cachedGoalML - store.todayTotalML)
-            return (Int(remaining), remaining <= 0)
+            // MLFormatter.safeInt rounds (matches on-screen mL text) rather than truncating.
+            return (MLFormatter.safeInt(remaining), remaining <= 0)
         }
 
         if goalMet {

@@ -42,7 +42,7 @@ struct LogEntryView: View {
             .frame(height: 32)
 
             if selectedDrinkType == .alcohol {
-                Text("Rough estimate — varies with ABV & pace")
+                Text("Only \(MLFormatter.formatted(pendingAmountML * DrinkType.alcohol.hydrationMultiplier)) will count toward your goal (rough estimate, varies with ABV & pace)")
                     .font(.caption2)
                     .foregroundColor(.orange)
                     .multilineTextAlignment(.center)

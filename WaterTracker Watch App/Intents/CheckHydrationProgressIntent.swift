@@ -1,7 +1,7 @@
 import AppIntents
 
-/// Siri / Shortcuts intent that reports today's hydration progress — current intake,
-/// daily goal, and remaining amount — as a spoken/displayed dialog.
+/// Siri / Shortcuts intent that reports today's hydration progress - current intake,
+/// daily goal, and remaining amount - as a spoken/displayed dialog.
 @available(watchOS 9.0, *)
 struct CheckHydrationProgressIntent: AppIntent {
 
@@ -11,8 +11,10 @@ struct CheckHydrationProgressIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let (current, goal, remaining) = await MainActor.run {
             let store = HydrationStore.shared
-            let c = Int(store.todayTotalML)
-            let g = Int(store.cachedGoalML)
+            // MLFormatter.safeInt rounds (matches on-screen mL text) rather than truncating,
+            // so a voice report never differs from the UI by up to 1 mL.
+            let c = MLFormatter.safeInt(store.todayTotalML)
+            let g = MLFormatter.safeInt(store.cachedGoalML)
             let r = max(0, g - c)
             return (c, g, r)
         }
