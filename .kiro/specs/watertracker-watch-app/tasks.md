@@ -207,3 +207,19 @@ Built via a `kiro-cli` agent running concurrently with Task 11. Scoped to entire
 - [x] Integration: wired `SipDetectionView` into `MainTrackingView.swift` as page 4 (done post-merge, per the file-ownership plan).
 - [x] Update `requirements.md` (REQ-7 → five-page, add REQ-10), this task file.
 - [ ] Manual verification (requires physical hardware - CMMotionManager returns no data in Simulator): enabling the toggle starts monitoring; a real drinking motion triggers the confirmation prompt within a reasonable window; confirming logs exactly 250 mL via the normal `logIntake` path; disabling stops monitoring; leaving the page stops monitoring regardless of toggle state.
+
+---
+
+## Task 13: 3-Phase Sip Gesture Classifier (Pure-Logic Extraction)
+
+**Satisfies**: REQ-10 (multi-phase gesture classification with rejection criteria)
+
+- [x] Update `.kiro/specs/watertracker-watch-app/requirements.md` REQ-10 — add EARS-format bullets for 3-phase state machine, rejection criteria (duration bounds, oscillation guard, pre-raise stillness, dwell rotation-rate), document ML classifier rejection rationale.
+- [x] Update `.kiro/specs/watertracker-watch-app/design.md` — add section 7 describing `SipGestureClassifier` architecture, state machine, rejection table, interface, and integration with `SipDetectionService`.
+- [x] Update `.kiro/steering/tech.md` — add motion/gesture-sensing architectural constraints section.
+- [x] Create `Shared/SipGestureClassifier.swift` — pure, framework-free struct implementing the 3-phase state machine (idle → raising → dwelling → returning → confirmed), with configurable thresholds for pitch, dwell duration bounds, pre-raise stillness window, oscillation guard, and dwell rotation-rate rejection.
+- [x] Update `WatchAppCore/SipDetectionService.swift` — replace inline pitch-threshold logic with a `SipGestureClassifier` instance, feed it `(pitch, rotationRateMagnitude, timestamp)` from `CMDeviceMotion`, keep same public API unchanged.
+- [x] Create `WaterTrackerTests/SipGestureClassifierTests.swift` — synthetic sample sequences testing: valid sip (confirm), too-short dwell (reject), too-long dwell (reject), oscillation/waving (reject), no pre-raise stillness (reject), pitch stays up forever (reject), multiple valid sips in sequence (confirm each independently).
+- [x] Verify build passes (`xcodegen generate` + `xcodebuild build`).
+- [x] Verify all tests pass (`xcodebuild test`).
+- [ ] Manual verification (requires physical hardware): confirm the classifier doesn't regress existing sip detection behavior — valid drinking motion still triggers the prompt; common false-positive scenarios (scratching face, waving, walking) no longer trigger.

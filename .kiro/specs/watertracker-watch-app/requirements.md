@@ -144,18 +144,45 @@
 
 ## REQ-10: Experimental Opt-In Sip Detection
 
-Research on automatic drink detection via wrist accelerometer/gyroscope patterns reports roughly 0.59-0.79 F1 score in real-world (non-lab) conditions - meaningfully unreliable. This requirement is scoped accordingly: the system never silently auto-logs water from motion data.
+Research on automatic drink detection via wrist accelerometer/gyroscope patterns reports roughly 0.59–0.79 F1 score in real-world (non-lab) conditions — meaningfully unreliable. A full ML classifier (Core ML model trained on labeled data) was explicitly rejected: there is no labeled dataset available, collection/training is infeasible in a hackathon context, and even trained classifiers only reach ~0.59–0.85 F1 outside constrained lab conditions. The RIGHT engineering choice given that accuracy ceiling is a more rigorous multi-signal heuristic (not pretending to be ML) combined with mandatory user-confirmation UX (never silently auto-log) — the confirmation step is what makes even an imperfect heuristic product-safe. This requirement is scoped accordingly: the system never silently auto-logs water from motion data.
 
 **THE SYSTEM SHALL** default sip detection to disabled (opt-in only), persisted as a device-local preference (not shared via the App Group, since it is a UI preference rather than hydration data).
 
 **WHEN** the user enables sip detection on the Sip Detection page,
-**THE SYSTEM SHALL** monitor `CMDeviceMotion` wrist-tilt patterns via `CMMotionManager` using a threshold-based heuristic (not ML), and gracefully do nothing if motion hardware is unavailable.
+**THE SYSTEM SHALL** monitor `CMDeviceMotion` wrist-tilt patterns via `CMMotionManager` using a multi-phase gesture heuristic (not ML), and gracefully do nothing if motion hardware is unavailable.
 
-**WHEN** the heuristic detects a candidate sip gesture (sustained wrist tilt followed by return to rest, with a 30-second cooldown to avoid repeat prompts),
-**THE SYSTEM SHALL** present a confirmation prompt ("Possible sip detected - log 250 mL?") rather than logging anything automatically.
+### Gesture Classification: 3-Phase State Machine
+
+**THE SYSTEM SHALL** classify a candidate sip gesture by validating ALL phases of a realistic drinking motion sequence:
+1. **Idle/Rest** — wrist at rest with low rotation-rate variance (stillness requirement met).
+2. **Raising** — pitch climbing past the threshold (~0.8 rad), entering the raise phase.
+3. **Dwelling** — pitch sustained above threshold within a realistic duration band (0.8–4.0 seconds). Too short (< 0.8s) indicates a reflex motion/noise; too long (> 4.0s) indicates a non-sip hold (resting arm up, reading phone at face level).
+4. **Returning** — pitch dropping back below threshold toward rest, completing the sequence.
+
+**THE SYSTEM SHALL** confirm a sip detection ONLY when the full 4-phase sequence (idle → raise → dwell → return) completes within realistic bounds AND all rejection criteria below are satisfied.
+
+### Rejection Criteria (False-Positive Guards)
+
+**THE SYSTEM SHALL** reject a candidate gesture (return false, reset state machine to idle) if ANY of the following conditions are detected:
+
+**WHEN** the dwell duration falls outside the realistic band (< 0.8 seconds or > 4.0 seconds),
+**THE SYSTEM SHALL** reject the candidate (too-short = noise/reflex, too-long = not a sip).
+
+**WHEN** a high number of raise/lower transitions (oscillation) occurred within the preceding time window (e.g. > 2 transitions within the last 5 seconds before the current raise),
+**THE SYSTEM SHALL** reject the candidate (indicates waving, typing, or other repetitive gestures rather than one clean sip motion).
+
+**WHEN** insufficient stillness (low rotation-rate variance) was present immediately before the raise phase began (e.g. less than 0.5 seconds of low rotation-rate magnitude in the pre-raise window),
+**THE SYSTEM SHALL** reject the candidate (walking/arm-swinging rarely has a still rest period before a deliberate raise; a real sip starts from a stationary wrist).
+
+**THE SYSTEM SHALL** use rotation-rate magnitude (gyroscope) as a secondary validation signal alongside pitch — a real sip has a characteristic smooth rotation profile during the raise/return phases, and excessive rotation-rate magnitude during the dwell phase indicates non-sip activity (e.g. brushing teeth has high oscillation during the "raised" period).
+
+### UX Behavior (unchanged from v1)
+
+**WHEN** the heuristic confirms a valid sip gesture (full sequence completed, all rejection criteria passed, with a 30-second cooldown to avoid repeat prompts),
+**THE SYSTEM SHALL** present a confirmation prompt ("Possible sip detected — log 250 mL?") rather than logging anything automatically.
 
 **WHEN** the user confirms the prompt,
-**THE SYSTEM SHALL** log the amount via the same `logIntake(_:)` path used by manual crown-dial logging - sip detection has no separate persistence path.
+**THE SYSTEM SHALL** log the amount via the same `logIntake(_:)` path used by manual crown-dial logging — sip detection has no separate persistence path.
 
 **WHEN** the user disables sip detection or navigates away from the Sip Detection page,
 **THE SYSTEM SHALL** stop `CMMotionManager` updates to avoid unnecessary battery drain.

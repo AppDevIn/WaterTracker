@@ -242,3 +242,68 @@ Every hydration reminder uses the `HYDRATION_REMINDER` notification category reg
 | `NOT_NOW` | Not now | No-op (destructive style, just dismisses) |
 
 `NotificationActionHandler` (`WatchAppCore/NotificationActionHandler.swift`) is a `@MainActor` singleton conforming to `UNUserNotificationCenterDelegate`. It is set as the delegate in `WaterTrackerApp.init()` before any notification can arrive. It also implements `willPresent` to show banners when the app is in the foreground.
+
+## 7. Sip Gesture Classification (3-Phase State Machine)
+
+### Architecture
+
+Gesture classification logic is fully extracted from `CMMotionManager` plumbing into a pure, framework-free type (`Shared/SipGestureClassifier.swift`) that operates on plain `Double`/`TimeInterval`/`Date` inputs — following the same pattern as `HydrationGoalMath.swift` and `ReminderScheduling.swift`. This makes multi-phase state machines and rejection heuristics fully unit-testable with synthetic sample sequences, without needing real hardware or CoreMotion imports.
+
+`WatchAppCore/SipDetectionService.swift` owns an instance of `SipGestureClassifier` and feeds it real `CMDeviceMotion` values (pitch from `motion.attitude.pitch`, rotation-rate magnitude from `sqrt(rotationRate.x² + y² + z²)`) inside its `processMotion` handler. The 30-second UX cooldown remains in `SipDetectionService` (it's a prompt-throttle, not gesture-validation logic).
+
+### State Machine
+
+```
+┌───────┐  pitch > threshold   ┌─────────┐   pitch > threshold   ┌──────────┐   pitch < threshold   ┌───────────┐
+│ Idle  │ ──────────────────→  │ Raising │  ────────────────────→ │ Dwelling │ ────────────────────→ │ Returning │
+│(rest) │                      │         │   (enters dwell)       │          │   (return detected)   │ → CONFIRM │
+└───────┘                      └─────────┘                        └──────────┘                       └───────────┘
+    ↑                              │ ↑                                │                                    │
+    │         pitch < threshold    │ │  reject (oscillation,          │  reject (too short,                │
+    │         (too soon, no dwell) │ │   no stillness)                │   too long, high gyro)             │
+    └──────────────────────────────┘ └────────────────────────────────┘                                    │
+    ↑                                                                                                      │
+    └──────────────────────────────────────────── reset to idle ───────────────────────────────────────────┘
+```
+
+Phases:
+1. **Idle** — waiting for a valid raise. Requires low rotation-rate magnitude for ≥ 0.5s immediately before any raise is considered valid (stillness window).
+2. **Raising** — pitch has climbed past the threshold (~0.8 rad). Transition is immediate on the sample that crosses the threshold; prior samples are used to validate the stillness requirement.
+3. **Dwelling** — pitch sustained above threshold. Duration bounds: 0.8s–4.0s. If dwell exceeds 4.0s the candidate is rejected (non-sip hold). Excessive rotation-rate magnitude during dwell also rejects (e.g. brushing teeth has high oscillation while arm is raised).
+4. **Returning** — pitch drops back below threshold. If the dwell was within bounds, all rejection criteria passed, the classifier returns `true` exactly once (confirmed sip).
+
+### Rejection Criteria (checked at phase transitions)
+
+| Criterion | Check point | Rejects |
+|-----------|------------|---------|
+| Duration too short (< 0.8s) | Pitch drops below threshold during dwell | Reflex motions, nose scratching |
+| Duration too long (> 4.0s) | Pitch stays above threshold beyond max | Resting arm up, phone at ear |
+| Oscillation guard | Before entering raise phase | > 2 raise/lower transitions in preceding 5s → waving/typing |
+| Pre-raise stillness | Before entering raise phase | < 0.5s of low rotation-rate magnitude → walking/arm swing |
+| Dwell rotation-rate | During dwell phase | High rotation-rate magnitude during dwell → brushing teeth, eating |
+
+### Interface
+
+```swift
+struct SipGestureClassifier {
+    mutating func processSample(pitch: Double, rotationRateMagnitude: Double, timestamp: Date) -> Bool
+    mutating func reset()
+}
+```
+
+### Integration with SipDetectionService
+
+```swift
+// Inside SipDetectionService.processMotion(_:):
+let pitch = motion.attitude.pitch
+let rotMag = sqrt(pow(motion.rotationRate.x, 2) + pow(motion.rotationRate.y, 2) + pow(motion.rotationRate.z, 2))
+let now = Date()
+
+if classifier.processSample(pitch: pitch, rotationRateMagnitude: rotMag, timestamp: now) {
+    // Full gesture confirmed — apply cooldown then surface prompt
+    lastDetectionTime = now
+    possibleSipDetected = true
+}
+```
+
+The public API of `SipDetectionService` (`startMonitoring`, `stopMonitoring`, `possibleSipDetected`, `acknowledgeDetection`, `isEnabled`) remains unchanged — `SipDetectionView.swift` and existing `SipDetectionServiceTests.swift` require no modifications.

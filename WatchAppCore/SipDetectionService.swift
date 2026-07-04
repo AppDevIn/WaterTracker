@@ -10,10 +10,10 @@ import Foundation
 /// water. It only surfaces a confirmation prompt (`possibleSipDetected`) that the user
 /// can accept or dismiss. The user remains in full control of every logged entry.
 ///
-/// **Heuristic (simple threshold-based, NOT ML)**: Detects a wrist-raise-then-tilt pattern
-/// by monitoring `CMDeviceMotion.attitude.pitch`. When pitch exceeds a threshold (~0.8 rad)
-/// sustained for ~1.5 seconds (indicating the wrist tilting up as if raising a cup to the
-/// mouth), followed by a return below the threshold, `possibleSipDetected` is set to true.
+/// **Heuristic (3-phase state machine, NOT ML)**: Uses `SipGestureClassifier` — a pure,
+/// framework-free type that validates a full drinking motion sequence (idle → raise → dwell
+/// within realistic duration bounds → return) while rejecting common false positives via
+/// oscillation detection, pre-raise stillness requirements, and dwell rotation-rate guards.
 /// A 30-second cooldown prevents prompt spam from noisy readings.
 final class SipDetectionService: ObservableObject {
 
@@ -35,20 +35,11 @@ final class SipDetectionService: ObservableObject {
 
     private let motionManager = CMMotionManager()
 
-    /// Pitch threshold in radians — wrist tilted upward (raising a cup to the mouth).
-    private let pitchThreshold: Double = 0.8
-
-    /// How long the pitch must stay above threshold to count as a sip gesture (seconds).
-    private let sustainedDuration: TimeInterval = 1.5
+    /// The pure gesture classifier (framework-free, testable with synthetic sequences).
+    private var classifier = SipGestureClassifier()
 
     /// Cooldown between detections to avoid prompt spam (seconds).
     private let cooldownDuration: TimeInterval = 30.0
-
-    /// Timestamp when pitch first exceeded the threshold during the current candidate gesture.
-    private var tiltStartTime: Date?
-
-    /// Whether we're currently in the "pitch above threshold" phase.
-    private var isTilted: Bool = false
 
     /// Timestamp of the last detection, for cooldown enforcement.
     private var lastDetectionTime: Date?
@@ -65,8 +56,7 @@ final class SipDetectionService: ObservableObject {
         }
 
         isMonitoring = true
-        tiltStartTime = nil
-        isTilted = false
+        classifier.reset()
 
         motionManager.deviceMotionUpdateInterval = 0.15 // ~6–7 Hz, balances responsiveness vs battery
         motionManager.startDeviceMotionUpdates(to: .main) { [weak self] motion, error in
@@ -79,8 +69,7 @@ final class SipDetectionService: ObservableObject {
         guard isMonitoring else { return }
         motionManager.stopDeviceMotionUpdates()
         isMonitoring = false
-        tiltStartTime = nil
-        isTilted = false
+        classifier.reset()
     }
 
     /// Resets `possibleSipDetected` to false. Call after the user responds to the prompt
@@ -89,10 +78,15 @@ final class SipDetectionService: ObservableObject {
         possibleSipDetected = false
     }
 
-    // MARK: - Heuristic logic
+    // MARK: - Motion processing
 
     private func processMotion(_ motion: CMDeviceMotion) {
         let pitch = motion.attitude.pitch // radians, positive = wrist tilting up
+        let rotMag = sqrt(
+            pow(motion.rotationRate.x, 2) +
+            pow(motion.rotationRate.y, 2) +
+            pow(motion.rotationRate.z, 2)
+        )
         let now = Date()
 
         // Enforce cooldown
@@ -100,26 +94,10 @@ final class SipDetectionService: ObservableObject {
             return
         }
 
-        if pitch > pitchThreshold {
-            if !isTilted {
-                // Start tracking a potential sip gesture
-                isTilted = true
-                tiltStartTime = now
-            }
-            // Still tilted — check if sustained long enough (we'll confirm on return)
-        } else {
-            // Pitch dropped below threshold
-            if isTilted, let start = tiltStartTime {
-                let duration = now.timeIntervalSince(start)
-                if duration >= sustainedDuration {
-                    // Pattern complete: tilt sustained then returned — possible sip
-                    lastDetectionTime = now
-                    possibleSipDetected = true
-                }
-            }
-            // Reset tilt tracking
-            isTilted = false
-            tiltStartTime = nil
+        if classifier.processSample(pitch: pitch, rotationRateMagnitude: rotMag, timestamp: now) {
+            // Full gesture confirmed — surface prompt
+            lastDetectionTime = now
+            possibleSipDetected = true
         }
     }
 }

@@ -37,3 +37,10 @@
 - No SwiftData or Core Data.
 - No remote push notifications (local only).
 - No unit conversion (mL only, hardcoded).
+
+## Motion & Gesture Sensing
+
+- All motion/gesture-sensing logic uses native CoreMotion types (`CMDeviceMotion`, `CMMotionManager`) — never introduce third-party motion/ML frameworks.
+- Gesture classification logic must be extracted into pure, framework-free, unit-testable types in `Shared/` (following the established pattern: `HydrationGoalMath.swift`, `ReminderScheduling.swift`, `HydrationProgressCalculator.swift`) rather than inlined into `CMMotionManager` closure handlers. This ensures multi-phase state machines and rejection heuristics can be tested with synthetic sample sequences without needing real hardware.
+- The `CMMotionManager` plumbing layer (`SipDetectionService`) feeds raw sensor values (pitch, rotation-rate magnitude, timestamps) into the pure classifier. UX-level concerns (cooldowns, user prompts, opt-in persistence) stay in the plumbing layer; gesture validation logic stays in the pure type.
+- No Core ML models, no third-party ML/motion frameworks, no backend/server component for motion classification. The accuracy ceiling of wrist-based drink detection (~0.59–0.79 F1 in non-lab conditions) makes mandatory user confirmation the correct engineering safeguard, not a more complex model.
