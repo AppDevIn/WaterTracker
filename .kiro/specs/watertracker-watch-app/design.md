@@ -1,4 +1,4 @@
-# WaterTracker – Technical Design
+# WaterTracker - Technical Design
 
 ## 1. Xcode Project Setup (XcodeGen)
 
@@ -8,8 +8,8 @@ Key `project.yml` settings:
 - `name: WaterTracker`
 - Deployment target: watchOS 9.0
 - Two targets:
-  - **WaterTracker Watch App** – watchOS application, SwiftUI lifecycle, `WKWatchOnly = YES`, bundle ID `com.studises.WaterTracker`.
-  - **WaterTrackerComplication** – Widget Extension, bundle ID `com.studises.WaterTracker.WaterTrackerComplication`, embedded in the watch app.
+  - **WaterTracker Watch App** - watchOS application, SwiftUI lifecycle, `WKWatchOnly = YES`, bundle ID `com.studises.WaterTracker`.
+  - **WaterTrackerComplication** - Widget Extension, bundle ID `com.studises.WaterTracker.WaterTrackerComplication`, embedded in the watch app.
 - Both targets share the App Group entitlement `group.com.studises.WaterTracker`.
 - The watch app target declares HealthKit capability (`com.apple.developer.healthkit`).
 - No external SPM dependencies.
@@ -20,7 +20,7 @@ The generated `.xcodeproj` is git-ignored; `project.yml` is the source of truth.
 
 ### Storage Mechanism
 
-`UserDefaults(suiteName: "group.com.studises.WaterTracker")` — shared between the watch app and the complication extension via an App Group container.
+`UserDefaults(suiteName: "group.com.studises.WaterTracker")` - shared between the watch app and the complication extension via an App Group container.
 
 ### Stored Keys
 
@@ -42,7 +42,7 @@ struct HydrationLogEntry: Codable, Identifiable, Equatable {
 }
 ```
 
-A lightweight value type representing a single intake event. Persisted as a JSON-encoded array alongside `todayTotalML` and cleared by the same midnight reset. On decode failure the store silently falls back to `[]` — unlike the force-unwrap on `sharedDefaults` (which guards a configuration invariant that must fail loudly), this protects transient day-scoped data where silent recovery is acceptable.
+A lightweight value type representing a single intake event. Persisted as a JSON-encoded array alongside `todayTotalML` and cleared by the same midnight reset. On decode failure the store silently falls back to `[]` - unlike the force-unwrap on `sharedDefaults` (which guards a configuration invariant that must fail loudly), this protects transient day-scoped data where silent recovery is acceptable.
 
 ### History Persistence & Sort-on-Read
 
@@ -50,7 +50,7 @@ Entries are appended in chronological order to keep `HydrationStore` simple (app
 
 ### Midnight Reset Logic
 
-Evaluated lazily — not via a background task. Two trigger points:
+Evaluated lazily - not via a background task. Two trigger points:
 1. **App foreground** (`scenePhase == .active` or `.onAppear` of `MainTrackingView`).
 2. **Complication timeline generation** (top of `TimelineProvider.getTimeline`).
 
@@ -66,7 +66,7 @@ if lastResetDate != today {
 
 ### Why Not SwiftData/Core Data
 
-Three scalar values plus a small day-bounded array with no relationships, no cross-day queries, and no migration path — UserDefaults with JSON encoding is the simplest correct choice. The log entries array is bounded by a single day's intake events (typically <20 items), well within UserDefaults performance characteristics.
+Three scalar values plus a small day-bounded array with no relationships, no cross-day queries, and no migration path - UserDefaults with JSON encoding is the simplest correct choice. The log entries array is bounded by a single day's intake events (typically <20 items), well within UserDefaults performance characteristics.
 
 ## 3. HealthKit Goal Approximation
 
@@ -78,7 +78,7 @@ There is no public HealthKit API to read the user's configured water intake goal
 
 `HealthKitGoalService` uses a read-only `HKStatisticsCollectionQuery` over the trailing 14 calendar days of `HKQuantityType(.dietaryWater)` samples:
 
-1. Request authorization with `toShare: []` (empty — never write).
+1. Request authorization with `toShare: []` (empty - never write).
 2. Query daily sum statistics for the past 14 days.
 3. Compute the average of non-zero days.
 4. Round to the nearest 250 mL.
@@ -97,7 +97,7 @@ final class HealthKitGoalService {
 
 ### Free/Personal Team Note
 
-If the HealthKit entitlement cannot be provisioned under a free Apple Developer team, the feature degrades gracefully — the 2000 mL fallback keeps the entire app functional.
+If the HealthKit entitlement cannot be provisioned under a free Apple Developer team, the feature degrades gracefully - the 2000 mL fallback keeps the entire app functional.
 
 ## 4. Main Screen SwiftUI Structure
 
@@ -105,59 +105,59 @@ If the HealthKit entitlement cannot be provisioned under a free Apple Developer 
 
 ```
 MainTrackingView (TabView, .page style)
-├── Page 0: WaterWaveView (Home – glanceable visualization)
+├── Page 0: WaterWaveView (Home - glanceable visualization)
 │   └── TimelineView(.animation) → Canvas
 │       ├── Wave layer 1 (cyan→blue gradient, sine-wave surface)
 │       ├── Wave layer 2 (lighter, offset phase for organic look)
 │       └── Overlay: drop.fill icon + "current / goal mL" text + optional pace status caption
 │           └── Pace status: computed via ReminderScheduling.paceStatusDescription (nil when goal met, "X mL behind pace" or "On track")
-├── Page 1: LogEntryView (Log – Digital Crown dial entry)
+├── Page 1: LogEntryView (Log - Digital Crown dial entry)
 │   ├── Text("Log Water") header
 │   ├── Text showing pending amount via MLFormatter
 │   ├── Button "Log" → store.logIntake(pendingAmountML), then onLogged()
-│   ├── .digitalCrownRotation (0–1000 mL, 25 mL steps, medium sensitivity)
+│   ├── .digitalCrownRotation (0-1000 mL, 25 mL steps, medium sensitivity)
 │   ├── .onAppear { crownFocused = true }
 │   └── .onDisappear { crownFocused = false }
-├── Page 2: HistoryView (History – today's sorted entries)
+├── Page 2: HistoryView (History - today's sorted entries)
 │   ├── List of entries: time (short) + amount (mL)
 │   └── Empty state: "No logs yet"
-└── Page 3: SettingsView (Settings – manual goal adjustment)
+└── Page 3: SettingsView (Settings - manual goal adjustment)
     ├── Text("Daily Goal") header
     ├── Text showing current dial value via MLFormatter
     ├── Button "Save" → store.setManualGoal(goalAmountML)
     ├── Conditional: if store.isGoalManuallySet:
     │   ├── Button "Use HealthKit Goal" → store.resetToAutoGoal()
     │   └── Caption: "Goal will sync from Health next time you open the app"
-    ├── .digitalCrownRotation (500–5000 mL, 250 mL steps, medium sensitivity)
+    ├── .digitalCrownRotation (500-5000 mL, 250 mL steps, medium sensitivity)
     ├── .onAppear { goalAmountML = store.cachedGoalML; crownFocused = true }
     └── .onDisappear { crownFocused = false }
 ```
 
-### LogEntryView – Digital Crown Dial
+### LogEntryView - Digital Crown Dial
 
-Uses `.digitalCrownRotation` bound to a `@State pendingAmountML` (range 0–1000, step 25, medium sensitivity, haptic feedback enabled). A `@FocusState` boolean ensures the crown is focused immediately on appear (`.onAppear { crownFocused = true }`) so no prior tap is required. On disappear, focus is released to prevent stale crown bindings from interfering with sibling pages in the TabView.
+Uses `.digitalCrownRotation` bound to a `@State pendingAmountML` (range 0-1000, step 25, medium sensitivity, haptic feedback enabled). A `@FocusState` boolean ensures the crown is focused immediately on appear (`.onAppear { crownFocused = true }`) so no prior tap is required. On disappear, focus is released to prevent stale crown bindings from interfering with sibling pages in the TabView.
 
 The `onLogged` closure allows the parent (`MainTrackingView`) to navigate back to the Home page (setting `selectedPage = 0`) without the child view needing to know about page indices.
 
-### HistoryView – Today's Log Entries
+### HistoryView - Today's Log Entries
 
-A simple `List` over `store.todayLogEntries.sorted { $0.date > $1.date }` showing each entry's time (via a private static `DateFormatter`) and amount. Displays "No logs yet" when empty. No NavigationStack chrome — matches the inline-text-header convention used throughout the app.
+A simple `List` over `store.todayLogEntries.sorted { $0.date > $1.date }` showing each entry's time (via a private static `DateFormatter`) and amount. Displays "No logs yet" when empty. No NavigationStack chrome - matches the inline-text-header convention used throughout the app.
 
-### WaterWaveView – Animated Liquid Fill
+### WaterWaveView - Animated Liquid Fill
 
 Uses `TimelineView(.animation)` driving a `Canvas` that draws two overlapping sine-wave-based liquid surfaces. The wave phase is derived from `timeline.date.timeIntervalSinceReferenceDate`, eliminating the need for `@State` timers. Water level height equals the progress fraction of the container height. A `RoundedRectangle` clip shape fits the watch screen, and a centred text overlay shows current/goal mL via `MLFormatter`.
 
-An optional `showCelebration: Bool` parameter (default `false`) enables a sparkle overlay — a handful of `Image(systemName: "sparkle")` particles animated with scale, rotation, and opacity using `.animation(.easeInOut.repeatCount(3, autoreverses: true))`. The overlay is controlled by the parent via `store.justReachedGoalToday`.
+An optional `showCelebration: Bool` parameter (default `false`) enables a sparkle overlay - a handful of `Image(systemName: "sparkle")` particles animated with scale, rotation, and opacity using `.animation(.easeInOut.repeatCount(3, autoreverses: true))`. The overlay is controlled by the parent via `store.justReachedGoalToday`.
 
 ### Progressive Water Color & Hydration Character
 
-The wave gradient color shifts progressively from light sky-blue (at 0% intake) to deep rich blue (at 100%/goal) using `HydrationColorInterpolation.waterColorComponents(forProgress:)` — a pure, framework-free function in `Shared/` that linearly interpolates RGB channels and clamps progress to [0, 1]. Both wave layers derive their fill from this interpolated color (one slightly lighter for depth).
+The wave gradient color shifts progressively from light sky-blue (at 0% intake) to deep rich blue (at 100%/goal) using `HydrationColorInterpolation.waterColorComponents(forProgress:)` - a pure, framework-free function in `Shared/` that linearly interpolates RGB channels and clamps progress to [0, 1]. Both wave layers derive their fill from this interpolated color (one slightly lighter for depth).
 
-The SF Symbol `drop.fill` icon is replaced by `HydrationCharacterView` — a custom Bezier teardrop shape filled from the bottom proportional to progress (using the same interpolated color), with an expressive face whose mood reflects hydration state: `.happy` (on track), `.worried` (behind pace, from `isBehindPace: Bool`), or `.celebrating` (goal just reached). A subtle periodic blink animation runs when Reduce Motion is off. Both the progressive color and character face read from the same `progress` and pace-status data already used elsewhere — no new data sources.
+The SF Symbol `drop.fill` icon is replaced by `HydrationCharacterView` - a custom Bezier teardrop shape filled from the bottom proportional to progress (using the same interpolated color), with an expressive face whose mood reflects hydration state: `.happy` (on track), `.worried` (behind pace, from `isBehindPace: Bool`), or `.celebrating` (goal just reached). A subtle periodic blink animation runs when Reduce Motion is off. Both the progressive color and character face read from the same `progress` and pace-status data already used elsewhere - no new data sources.
 
 ### Goal-Reached Celebration State
 
-`HydrationStore.justReachedGoalToday` is a transient (non-persisted, in-memory only) `@Published` flag. `addIntake(_:)` sets it to `true` when `HydrationProgressCalculator.justReachedGoal(previousML:currentML:goalML:)` detects the exact below→at/above transition. `MainTrackingView` uses `.task(id: store.justReachedGoalToday)` to play `WKInterfaceDevice.current().play(.success)` once, wait 2.5 seconds, then call `store.acknowledgeCelebration()` to clear the flag — ensuring the sparkle overlay renders exactly once per goal crossing per day.
+`HydrationStore.justReachedGoalToday` is a transient (non-persisted, in-memory only) `@Published` flag. `addIntake(_:)` sets it to `true` when `HydrationProgressCalculator.justReachedGoal(previousML:currentML:goalML:)` detects the exact below→at/above transition. `MainTrackingView` uses `.task(id: store.justReachedGoalToday)` to play `WKInterfaceDevice.current().play(.success)` once, wait 2.5 seconds, then call `store.acknowledgeCelebration()` to clear the flag - ensuring the sparkle overlay renders exactly once per goal crossing per day.
 
 `HydrationProgressCalculator.justReachedGoal(previousML:currentML:goalML:)` is the pure-logic helper in `Shared/` that guards: goalML > 0, previousML < goalML, currentML >= goalML. It lives alongside `progressFraction` as framework-free testable logic shared between targets.
 
@@ -203,7 +203,7 @@ struct ComplicationProvider: TimelineProvider {
 
 ### Data Access
 
-The complication reads **only** from UserDefaults (App Group). It does NOT import HealthKit — the app pre-caches `cachedGoalML` into the shared store.
+The complication reads **only** from UserDefaults (App Group). It does NOT import HealthKit - the app pre-caches `cachedGoalML` into the shared store.
 
 ## 6. Notification Scheduling
 
@@ -231,7 +231,7 @@ final class NotificationScheduler {
 
 ### Trigger Type
 
-`UNCalendarNotificationTrigger` with `repeats: false` — rebuilt daily from the app's foreground events and after each log. This avoids stale repeating triggers from previous days.
+`UNCalendarNotificationTrigger` with `repeats: false` - rebuilt daily from the app's foreground events and after each log. This avoids stale repeating triggers from previous days.
 
 ### Known v1 Limitation
 
@@ -244,7 +244,7 @@ Every hydration reminder uses the `HYDRATION_REMINDER` notification category reg
 | Action ID | Title | Behaviour |
 |-----------|-------|-----------|
 | `LOG_250` | Log 250 mL | Instantiates `HydrationStore`, calls `logIntake(250)` (full persist + complication + reschedule path) |
-| `SNOOZE_30` | Snooze 30 min | Calls `NotificationScheduler.shared.scheduleSnoozeReminder()` — a single 1800s one-off trigger with the same category |
+| `SNOOZE_30` | Snooze 30 min | Calls `NotificationScheduler.shared.scheduleSnoozeReminder()` - a single 1800s one-off trigger with the same category |
 | `NOT_NOW` | Not now | No-op (destructive style, just dismisses) |
 
 `NotificationActionHandler` (`WatchAppCore/NotificationActionHandler.swift`) is a `@MainActor` singleton conforming to `UNUserNotificationCenterDelegate`. It is set as the delegate in `WaterTrackerApp.init()` before any notification can arrive. It also implements `willPresent` to show banners when the app is in the foreground.
@@ -253,13 +253,13 @@ Every hydration reminder uses the `HYDRATION_REMINDER` notification category reg
 
 ### Architecture
 
-Gesture classification logic is fully extracted from `CMMotionManager` plumbing into a pure, framework-free type (`Shared/SipGestureClassifier.swift`) that operates on plain `Double`/`TimeInterval`/`Date` inputs — following the same pattern as `HydrationGoalMath.swift` and `ReminderScheduling.swift`. This makes multi-phase state machines and rejection heuristics fully unit-testable with synthetic sample sequences, without needing real hardware or CoreMotion imports.
+Gesture classification logic is fully extracted from `CMMotionManager` plumbing into a pure, framework-free type (`Shared/SipGestureClassifier.swift`) that operates on plain `Double`/`TimeInterval`/`Date` inputs - following the same pattern as `HydrationGoalMath.swift` and `ReminderScheduling.swift`. This makes multi-phase state machines and rejection heuristics fully unit-testable with synthetic sample sequences, without needing real hardware or CoreMotion imports.
 
 `WatchAppCore/SipDetectionService.swift` owns an instance of `SipGestureClassifier` and feeds it real `CMDeviceMotion` values (pitch from `motion.attitude.pitch`, rotation-rate magnitude from `sqrt(rotationRate.x² + y² + z²)`) inside its `processMotion` handler. The 30-second UX cooldown remains in `SipDetectionService` (it's a prompt-throttle, not gesture-validation logic).
 
 ### State Machine
 
-The implementation has just two real phases — `idle` and `dwelling` — not a separate instantaneous "raising" phase. An earlier draft used a single-sample raising phase as a transitional step, but an independent code review pass found this made the gesture fragile against realistic ~6-7Hz sensor noise (a single sample straddling the threshold could sever a real sip), and — more seriously — that a naive "stillness = low rotation-rate right now" check would reject nearly every genuine sip, because lifting the wrist to drink itself produces rotation-rate well above the stillness threshold at the exact moment pitch crosses it (rotation leads position in a real lift). Both are fixed below.
+The implementation has just two real phases - `idle` and `dwelling` - not a separate instantaneous "raising" phase. An earlier draft used a single-sample raising phase as a transitional step, but an independent code review pass found this made the gesture fragile against realistic ~6-7Hz sensor noise (a single sample straddling the threshold could sever a real sip), and - more seriously - that a naive "stillness = low rotation-rate right now" check would reject nearly every genuine sip, because lifting the wrist to drink itself produces rotation-rate well above the stillness threshold at the exact moment pitch crosses it (rotation leads position in a real lift). Both are fixed below.
 
 ```
 ┌───────┐   pitch > threshold, stillness OK, no oscillation   ┌──────────┐
@@ -273,12 +273,12 @@ The implementation has just two real phases — `idle` and `dwelling` — not a 
 ```
 
 Phases:
-1. **Idle** — waiting for a valid raise. A raise (pitch > 0.8 rad) is only accepted if (a) stillness was satisfied *recently* (within a 2.0s grace window ending at or before this sample — not necessarily this exact sample, since the raise's own motion elevates rotation-rate) and (b) fewer than 2 dwell attempts have started in the preceding 5s (oscillation guard).
-2. **Dwelling** — pitch sustained above threshold, starting from the very first above-threshold sample. Rejects immediately if duration exceeds 4.0s or rotation-rate exceeds 2.0 rad/s during the hold. A drop below threshold isn't treated as a real return until it has persisted for 0.3s (`returnDebounceDuration`) — tolerating a single noisy dip without severing a genuine sip. Once a genuine return is confirmed, duration is checked against the 0.8s-4.0s bound and the classifier returns `true` exactly once.
+1. **Idle** - waiting for a valid raise. A raise (pitch > 0.8 rad) is only accepted if (a) stillness was satisfied *recently* (within a 2.0s grace window ending at or before this sample - not necessarily this exact sample, since the raise's own motion elevates rotation-rate) and (b) fewer than 2 dwell attempts have started in the preceding 5s (oscillation guard).
+2. **Dwelling** - pitch sustained above threshold, starting from the very first above-threshold sample. Rejects immediately if duration exceeds 4.0s or rotation-rate exceeds 2.0 rad/s during the hold. A drop below threshold isn't treated as a real return until it has persisted for 0.3s (`returnDebounceDuration`) - tolerating a single noisy dip without severing a genuine sip. Once a genuine return is confirmed, duration is checked against the 0.8s-4.0s bound and the classifier returns `true` exactly once.
 
 ### Two correctness fixes from an independent code review pass
 
-- **Stillness grace window, not instant check**: "stillness" is tracked as *the most recent moment a continuous low-rotation-rate period reached 0.5s*, and a raise is valid if that moment was within the last 2.0s — not if rotation happens to be low on the exact sample pitch crosses the threshold (it almost never is, for a real lift).
+- **Stillness grace window, not instant check**: "stillness" is tracked as *the most recent moment a continuous low-rotation-rate period reached 0.5s*, and a raise is valid if that moment was within the last 2.0s - not if rotation happens to be low on the exact sample pitch crosses the threshold (it almost never is, for a real lift).
 - **Pitch-aware stillness**: stillness also requires pitch to already be at rest (`pitch <= threshold`), not just low rotation-rate. Without this, a dwell rejected for exceeding the 4.0s max (wrist held up, rotation settled) would look "still" the instant it's rejected and immediately restart a fresh dwell attempt from the tail end of what was really one continuous over-long hold.
 
 ### Rejection Criteria
@@ -309,19 +309,19 @@ let rotMag = sqrt(pow(motion.rotationRate.x, 2) + pow(motion.rotationRate.y, 2) 
 let now = Date()
 
 if classifier.processSample(pitch: pitch, rotationRateMagnitude: rotMag, timestamp: now) {
-    // Full gesture confirmed — apply cooldown then surface prompt
+    // Full gesture confirmed - apply cooldown then surface prompt
     lastDetectionTime = now
     possibleSipDetected = true
 }
 ```
 
-The public API of `SipDetectionService` (`startMonitoring`, `stopMonitoring`, `possibleSipDetected`, `acknowledgeDetection`, `isEnabled`) remains unchanged — `SipDetectionView.swift` and existing `SipDetectionServiceTests.swift` require no modifications.
+The public API of `SipDetectionService` (`startMonitoring`, `stopMonitoring`, `possibleSipDetected`, `acknowledgeDetection`, `isEnabled`) remains unchanged - `SipDetectionView.swift` and existing `SipDetectionServiceTests.swift` require no modifications.
 
 ## 8. Siri / App Intents Voice Logging
 
 ### Overview
 
-The app exposes two `AppIntent` types via Apple's native AppIntents framework (available watchOS 9+, no additional entitlements or capabilities required). Both intents operate on the `HydrationStore.shared` singleton — never a fresh instance — so voice-logged intake is immediately consistent with the in-app UI and complication.
+The app exposes two `AppIntent` types via Apple's native AppIntents framework (available watchOS 9+, no additional entitlements or capabilities required). Both intents operate on the `HydrationStore.shared` singleton - never a fresh instance - so voice-logged intake is immediately consistent with the in-app UI and complication.
 
 ### Intent Types
 
@@ -369,7 +369,7 @@ struct CheckHydrationProgressIntent: AppIntent {
 - "How much water do I have left in WaterTracker"
 - "Check hydration progress in WaterTracker"
 
-Note: parameterized phrases (e.g. "Log \(\.$amount) milliliters") are not supported for raw `Int` parameters — only `AppEntity` and `AppEnum` types can be interpolated into phrases. Siri will prompt for the amount conversationally after the trigger phrase matches.
+Note: parameterized phrases (e.g. "Log \(\.$amount) milliliters") are not supported for raw `Int` parameters - only `AppEntity` and `AppEnum` types can be interpolated into phrases. Siri will prompt for the amount conversationally after the trigger phrase matches.
 
 ### Actor Isolation
 
@@ -377,7 +377,7 @@ Both intent types are plain (non-isolated) structs. Their `perform()` methods us
 
 ### File Location
 
-All AppIntents code lives in `WaterTracker Watch App/Intents/` — app-only UI-adjacent code, not shared with the widget extension or tests. No project.yml edits needed (existing natural-directory source globbing picks up new subdirectories automatically).
+All AppIntents code lives in `WaterTracker Watch App/Intents/` - app-only UI-adjacent code, not shared with the widget extension or tests. No project.yml edits needed (existing natural-directory source globbing picks up new subdirectories automatically).
 
 ## 9. Beverage Type Model & Effective Hydration
 
@@ -393,11 +393,11 @@ enum DrinkType: String, Codable, CaseIterable {
 }
 ```
 
-Lives in `Shared/DrinkType.swift` — a pure, framework-free value type with no dependencies, consistent with how `HydrationGoalMath`, `ReminderScheduling`, and `SipGestureClassifier` are placed.
+Lives in `Shared/DrinkType.swift` - a pure, framework-free value type with no dependencies, consistent with how `HydrationGoalMath`, `ReminderScheduling`, and `SipGestureClassifier` are placed.
 
 ### Effective vs. Raw Amount Split
 
-- **Raw amount** (`HydrationLogEntry.amountML`): what the user reported drinking — stored as-is for History display ("250 mL Coffee").
+- **Raw amount** (`HydrationLogEntry.amountML`): what the user reported drinking - stored as-is for History display ("250 mL Coffee").
 - **Effective amount** (`rawAmountML * drinkType.hydrationMultiplier`): the net hydration contribution added to `todayTotalML`.
 
 This split means `todayTotalML` accurately reflects net hydration (e.g. 250 mL of alcohol contributes only 125 mL to the daily total), while History shows what the user actually consumed.
@@ -450,9 +450,9 @@ Rather than introducing a separate code path, AOD support reuses the existing Re
 
 1. **Dimmed flat fill**: When `isLuminanceReduced` is true, the wave canvas renders a single flat color (the progress-interpolated color with RGB components scaled down to ~65% brightness) instead of the two-layer gradient treatment. This produces strong contrast on a dimmed OLED panel without wasting power on subtle gradient rendering.
 
-2. **Celebration overlay suppressed**: The sparkle overlay is hidden entirely when `isLuminanceReduced` is true (not just frozen static like in Reduce Motion) — fine decorative particles don't render meaningfully on a dim display. The character's celebrating mood still conveys goal-reached state via facial expression alone.
+2. **Celebration overlay suppressed**: The sparkle overlay is hidden entirely when `isLuminanceReduced` is true (not just frozen static like in Reduce Motion) - fine decorative particles don't render meaningfully on a dim display. The character's celebrating mood still conveys goal-reached state via facial expression alone.
 
-3. **Character blink timer suppressed**: `HydrationCharacterView` gates `startBlinkTimer()` on `!(reduceMotion || isLuminanceReduced)` — the blink timer does not start in AOD, same as in Reduce Motion.
+3. **Character blink timer suppressed**: `HydrationCharacterView` gates `startBlinkTimer()` on `!(reduceMotion || isLuminanceReduced)` - the blink timer does not start in AOD, same as in Reduce Motion.
 
 ### What Remains Visible in AOD
 
@@ -476,7 +476,7 @@ struct GoalFetchResult {
 }
 ```
 
-`fetchGoal()` now returns `GoalFetchResult`. `isFromHealthKit` is `true` only when `queryRollingAverage` succeeds with real computed data — every fallback path (including a new `HealthKitGoalError.calendarCalculationFailed` throw for the previously-silent inline fallback) returns `false`.
+`fetchGoal()` now returns `GoalFetchResult`. `isFromHealthKit` is `true` only when `queryRollingAverage` succeeds with real computed data - every fallback path (including a new `HealthKitGoalError.calendarCalculationFailed` throw for the previously-silent inline fallback) returns `false`.
 
 ### HealthKitGoalError
 
@@ -486,15 +486,15 @@ enum HealthKitGoalError: Error {
 }
 ```
 
-The `guard let startDate = ...` inside `queryRollingAverage` now `throw`s this error instead of silently returning `fallbackGoal` — making `fetchGoal()`'s `catch` block the single centralized fallback path, and the `isFromHealthKit` determination always accurate.
+The `guard let startDate = ...` inside `queryRollingAverage` now `throw`s this error instead of silently returning `fallbackGoal` - making `fetchGoal()`'s `catch` block the single centralized fallback path, and the `isFromHealthKit` determination always accurate.
 
 ### HydrationStore Integration
 
 `isGoalFromHealthKit: Bool` is persisted via the App Group key `isGoalFromHealthKit` and follows these state transitions:
 
-- `applyFetchedGoal(_:)` — sets both `cachedGoalML` and `isGoalFromHealthKit` from the `GoalFetchResult`.
-- `setManualGoal(_:)` — sets `isGoalFromHealthKit = false` (manual override is never HealthKit-derived).
-- `resetToAutoGoal()` — does NOT set `isGoalFromHealthKit = true`; only clears `isGoalManuallySet`. The next real HealthKit fetch determines the flag.
+- `applyFetchedGoal(_:)` - sets both `cachedGoalML` and `isGoalFromHealthKit` from the `GoalFetchResult`.
+- `setManualGoal(_:)` - sets `isGoalFromHealthKit = false` (manual override is never HealthKit-derived).
+- `resetToAutoGoal()` - does NOT set `isGoalFromHealthKit = true`; only clears `isGoalManuallySet`. The next real HealthKit fetch determines the flag.
 
 ### Settings UI Captions
 
@@ -502,7 +502,7 @@ The `guard let startDate = ...` inside `queryRollingAverage` now `throw`s this e
 |-----------|---------|
 | `isGoalManuallySet` | "Use HealthKit Goal" button + "Goal will sync from Health next time you open the app" (unchanged) |
 | `!isGoalManuallySet && isGoalFromHealthKit` | "From your 14-day average (Health)" |
-| `!isGoalManuallySet && !isGoalFromHealthKit` | "Default goal – Health data unavailable" |
+| `!isGoalManuallySet && !isGoalFromHealthKit` | "Default goal - Health data unavailable" |
 
 ## 13. Edit and Delete History Entries
 

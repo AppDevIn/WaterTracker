@@ -1,4 +1,4 @@
-# WaterTracker – Requirements (EARS Format)
+# WaterTracker - Requirements (EARS Format)
 
 ## REQ-1: Crown-Dial Intake Logging with Auto-Return-Home Navigation
 
@@ -55,7 +55,7 @@
 **THE SYSTEM SHALL** read `todayTotalML` and `cachedGoalML` from the shared App Group UserDefaults to compute progress.
 
 **WHEN** the complication's TimelineProvider determines the next reload policy,
-**THE SYSTEM SHALL** return `.after(...)` with a fallback interval of 60–90 minutes (primary refresh occurs via `WidgetCenter.shared.reloadAllTimelines()` from the app on each log).
+**THE SYSTEM SHALL** return `.after(...)` with a fallback interval of 60-90 minutes (primary refresh occurs via `WidgetCenter.shared.reloadAllTimelines()` from the app on each log).
 
 **WHEN** the user taps the complication on their watch face,
 **THE SYSTEM SHALL** launch the WaterTracker app.
@@ -82,9 +82,9 @@
 **Known limitation (v1)**: reminders will not fire on days the app is never opened, since scheduling is foreground/log-triggered only, not a guaranteed background task.
 
 **THE SYSTEM SHALL** present three actionable notification buttons on every hydration reminder (category `HYDRATION_REMINDER`):
-- **"Log 250 mL"** — logs 250 mL via the same `logIntake` path as manual logging (persists, updates complication, reschedules reminders).
-- **"Snooze 30 min"** — schedules a single additional reminder 30 minutes from now with the same action buttons.
-- **"Not now"** (destructive style) — dismisses the notification with no further action.
+- **"Log 250 mL"** - logs 250 mL via the same `logIntake` path as manual logging (persists, updates complication, reschedules reminders).
+- **"Snooze 30 min"** - schedules a single additional reminder 30 minutes from now with the same action buttons.
+- **"Not now"** (destructive style) - dismisses the notification with no further action.
 
 ## REQ-6: Millilitre-Only Units
 
@@ -144,7 +144,7 @@
 
 ## REQ-10: Experimental Opt-In Sip Detection
 
-Research on automatic drink detection via wrist accelerometer/gyroscope patterns reports roughly 0.59–0.79 F1 score in real-world (non-lab) conditions — meaningfully unreliable. A full ML classifier (Core ML model trained on labeled data) was explicitly rejected: there is no labeled dataset available, collection/training is infeasible in a hackathon context, and even trained classifiers only reach ~0.59–0.85 F1 outside constrained lab conditions. The RIGHT engineering choice given that accuracy ceiling is a more rigorous multi-signal heuristic (not pretending to be ML) combined with mandatory user-confirmation UX (never silently auto-log) — the confirmation step is what makes even an imperfect heuristic product-safe. This requirement is scoped accordingly: the system never silently auto-logs water from motion data.
+Research on automatic drink detection via wrist accelerometer/gyroscope patterns reports roughly 0.59-0.79 F1 score in real-world (non-lab) conditions - meaningfully unreliable. A full ML classifier (Core ML model trained on labeled data) was explicitly rejected: there is no labeled dataset available, collection/training is infeasible in a hackathon context, and even trained classifiers only reach ~0.59-0.85 F1 outside constrained lab conditions. The RIGHT engineering choice given that accuracy ceiling is a more rigorous multi-signal heuristic (not pretending to be ML) combined with mandatory user-confirmation UX (never silently auto-log) - the confirmation step is what makes even an imperfect heuristic product-safe. This requirement is scoped accordingly: the system never silently auto-logs water from motion data.
 
 **THE SYSTEM SHALL** default sip detection to disabled (opt-in only), persisted as a device-local preference (not shared via the App Group, since it is a UI preference rather than hydration data).
 
@@ -154,10 +154,10 @@ Research on automatic drink detection via wrist accelerometer/gyroscope patterns
 ### Gesture Classification: 3-Phase State Machine
 
 **THE SYSTEM SHALL** classify a candidate sip gesture by validating ALL phases of a realistic drinking motion sequence:
-1. **Idle/Rest** — wrist at rest with low rotation-rate variance (stillness requirement met).
-2. **Raising** — pitch climbing past the threshold (~0.8 rad), entering the raise phase.
-3. **Dwelling** — pitch sustained above threshold within a realistic duration band (0.8–4.0 seconds). Too short (< 0.8s) indicates a reflex motion/noise; too long (> 4.0s) indicates a non-sip hold (resting arm up, reading phone at face level).
-4. **Returning** — pitch dropping back below threshold toward rest, completing the sequence.
+1. **Idle/Rest** - wrist at rest with low rotation-rate variance (stillness requirement met).
+2. **Raising** - pitch climbing past the threshold (~0.8 rad), entering the raise phase.
+3. **Dwelling** - pitch sustained above threshold within a realistic duration band (0.8-4.0 seconds). Too short (< 0.8s) indicates a reflex motion/noise; too long (> 4.0s) indicates a non-sip hold (resting arm up, reading phone at face level).
+4. **Returning** - pitch dropping back below threshold toward rest, completing the sequence.
 
 **THE SYSTEM SHALL** confirm a sip detection ONLY when the full 4-phase sequence (idle → raise → dwell → return) completes within realistic bounds AND all rejection criteria below are satisfied.
 
@@ -174,15 +174,15 @@ Research on automatic drink detection via wrist accelerometer/gyroscope patterns
 **WHEN** insufficient stillness (low rotation-rate variance) was present immediately before the raise phase began (e.g. less than 0.5 seconds of low rotation-rate magnitude in the pre-raise window),
 **THE SYSTEM SHALL** reject the candidate (walking/arm-swinging rarely has a still rest period before a deliberate raise; a real sip starts from a stationary wrist).
 
-**THE SYSTEM SHALL** use rotation-rate magnitude (gyroscope) as a secondary validation signal alongside pitch — a real sip has a characteristic smooth rotation profile during the raise/return phases, and excessive rotation-rate magnitude during the dwell phase indicates non-sip activity (e.g. brushing teeth has high oscillation during the "raised" period).
+**THE SYSTEM SHALL** use rotation-rate magnitude (gyroscope) as a secondary validation signal alongside pitch - a real sip has a characteristic smooth rotation profile during the raise/return phases, and excessive rotation-rate magnitude during the dwell phase indicates non-sip activity (e.g. brushing teeth has high oscillation during the "raised" period).
 
 ### UX Behavior (unchanged from v1)
 
 **WHEN** the heuristic confirms a valid sip gesture (full sequence completed, all rejection criteria passed, with a 30-second cooldown to avoid repeat prompts),
-**THE SYSTEM SHALL** present a confirmation prompt ("Possible sip detected — log 250 mL?") rather than logging anything automatically.
+**THE SYSTEM SHALL** present a confirmation prompt ("Possible sip detected - log 250 mL?") rather than logging anything automatically.
 
 **WHEN** the user confirms the prompt,
-**THE SYSTEM SHALL** log the amount via the same `logIntake(_:)` path used by manual crown-dial logging — sip detection has no separate persistence path.
+**THE SYSTEM SHALL** log the amount via the same `logIntake(_:)` path used by manual crown-dial logging - sip detection has no separate persistence path.
 
 **WHEN** the user disables sip detection or navigates away from the Sip Detection page,
 **THE SYSTEM SHALL** stop `CMMotionManager` updates to avoid unnecessary battery drain.
@@ -194,7 +194,7 @@ Research on automatic drink detection via wrist accelerometer/gyroscope patterns
 **THE SYSTEM SHALL** expose an `AppIntent` ("Check Hydration Progress") that allows the user to query today's remaining intake (goal minus current total) via Siri, returned as a spoken and displayed dialog.
 
 **WHEN** the user invokes the Log Water intent with a valid positive amount,
-**THE SYSTEM SHALL** call `HydrationStore.shared.logIntake(_:)` — the exact same code path as manual crown-dial logging — ensuring persistence, complication reload, celebration-flag evaluation, and notification rescheduling all occur identically to an in-app log.
+**THE SYSTEM SHALL** call `HydrationStore.shared.logIntake(_:)` - the exact same code path as manual crown-dial logging - ensuring persistence, complication reload, celebration-flag evaluation, and notification rescheduling all occur identically to an in-app log.
 
 **WHEN** the Log Water intent completes successfully,
 **THE SYSTEM SHALL** return a spoken/displayed dialog confirming the amount logged and the remaining intake for the day (e.g. "Logged 250 mL. You have 750 mL left today.").
@@ -210,7 +210,7 @@ Research on automatic drink detection via wrist accelerometer/gyroscope patterns
 
 **THE SYSTEM SHALL** register both intents with an `AppShortcutsProvider` exposing natural-language trigger phrases (e.g. "Log water in WaterTracker", "How much water do I have left in WaterTracker") so they appear in Siri suggestions and the Shortcuts app without manual user setup.
 
-**THE SYSTEM SHALL** operate on the `HydrationStore.shared` singleton — never instantiate a fresh `HydrationStore()` — ensuring voice-logged intake is immediately consistent with the in-app UI and complication.
+**THE SYSTEM SHALL** operate on the `HydrationStore.shared` singleton - never instantiate a fresh `HydrationStore()` - ensuring voice-logged intake is immediately consistent with the in-app UI and complication.
 
 **THE SYSTEM SHALL NOT** require any new entitlements or capabilities beyond what the project already has (AppIntents framework is available on watchOS 9+ with no additional provisioning).
 
@@ -228,7 +228,7 @@ Not all beverages hydrate equally. However, the outdated "caffeine dehydrates yo
 | Sports Drink | 1.0x | Broadly comparable to water for ordinary (non-heavy-sweat) hydration |
 | Alcohol | 0.5x | Dose-dependent diuretic effect; single conservative multiplier as a simplification (this project does not distinguish beer vs. wine ABV) |
 
-**Simplification caveat (displayed in-app for Alcohol)**: "Alcohol hydration is a rough estimate. Real-world effect varies with ABV, drinking pace, and body weight — higher ABV and faster drinking mean more dehydration."
+**Simplification caveat (displayed in-app for Alcohol)**: "Alcohol hydration is a rough estimate. Real-world effect varies with ABV, drinking pace, and body weight - higher ABV and faster drinking mean more dehydration."
 
 ### Requirements (EARS Format)
 
@@ -250,9 +250,9 @@ Not all beverages hydrate equally. However, the outdated "caffeine dehydrates yo
 
 **THE SYSTEM SHALL** reset the beverage type picker back to `.water` after each successful log (consistent with the amount dial resetting to 0).
 
-**THE SYSTEM SHALL NOT** modify the existing Siri/AppIntents LogWaterIntent for this iteration — voice logging remains water-only.
+**THE SYSTEM SHALL NOT** modify the existing Siri/AppIntents LogWaterIntent for this iteration - voice logging remains water-only.
 
-**THE SYSTEM SHALL NOT** modify any existing call sites that use `addIntake` or `logIntake` without a `drinkType` argument — default parameter `.water` preserves full backward compatibility.
+**THE SYSTEM SHALL NOT** modify any existing call sites that use `addIntake` or `logIntake` without a `drinkType` argument - default parameter `.water` preserves full backward compatibility.
 
 ## REQ-13: Accessibility Support
 
@@ -287,7 +287,7 @@ Not all beverages hydrate equally. However, the outdated "caffeine dehydrates yo
 ## REQ-14: Always-On Display Support
 
 **WHEN** the system `isLuminanceReduced` environment value is true (the watch display is in its Always-On dimmed state),
-**THE SYSTEM SHALL** freeze all continuous animation — wave motion, character blink timer, and celebration sparkle overlay — identically to the existing Reduce Motion behaviour, reusing the same code path.
+**THE SYSTEM SHALL** freeze all continuous animation - wave motion, character blink timer, and celebration sparkle overlay - identically to the existing Reduce Motion behaviour, reusing the same code path.
 
 **WHEN** `isLuminanceReduced` is true,
 **THE SYSTEM SHALL** render the water fill as a single flat, moderately dimmed color (reduced brightness relative to the normal progressive color) instead of the full two-layer gradient treatment, to favor strong contrast and simplicity on a dimmed display.
@@ -307,21 +307,21 @@ Not all beverages hydrate equally. However, the outdated "caffeine dehydrates yo
 
 **THE SYSTEM SHALL** track whether the current daily goal (`cachedGoalML`) was derived from a successful HealthKit query or is a fallback/default value, persisting this as a Bool (`isGoalFromHealthKit`) in the shared App Group UserDefaults store.
 
-**THE SYSTEM SHALL** set `isGoalFromHealthKit` to `true` ONLY when `HealthKitGoalService.fetchGoal()` successfully computes a rolling average from real dietary water data — never from any other code path.
+**THE SYSTEM SHALL** set `isGoalFromHealthKit` to `true` ONLY when `HealthKitGoalService.fetchGoal()` successfully computes a rolling average from real dietary water data - never from any other code path.
 
 **WHEN** the user sets a manual goal via the Settings page,
 **THE SYSTEM SHALL** set `isGoalFromHealthKit` to `false` (a manually-chosen value is by definition not HealthKit-derived).
 
 **WHEN** the user taps "Use HealthKit Goal" to revert to automatic mode,
-**THE SYSTEM SHALL NOT** set `isGoalFromHealthKit` to `true` — this only clears `isGoalManuallySet`; the actual source flag is determined by the next successful HealthKit fetch.
+**THE SYSTEM SHALL NOT** set `isGoalFromHealthKit` to `true` - this only clears `isGoalManuallySet`; the actual source flag is determined by the next successful HealthKit fetch.
 
 **WHEN** the Settings page is displayed and the goal is not manually set and `isGoalFromHealthKit` is true,
 **THE SYSTEM SHALL** show a brief caption indicating the goal's HealthKit origin (e.g. "From your 14-day average (Health)").
 
 **WHEN** the Settings page is displayed and the goal is not manually set and `isGoalFromHealthKit` is false,
-**THE SYSTEM SHALL** show a brief caption indicating the goal is a default fallback (e.g. "Default goal – Health data unavailable"), so the state reads as intentional rather than broken.
+**THE SYSTEM SHALL** show a brief caption indicating the goal is a default fallback (e.g. "Default goal - Health data unavailable"), so the state reads as intentional rather than broken.
 
-**THE SYSTEM SHALL** ensure that `HealthKitGoalService.queryRollingAverage` throws a descriptive error (rather than silently returning a fallback value) when calendar arithmetic fails, so that `fetchGoal()`'s catch block is the single centralized path for all fallback returns — making the `isFromHealthKit` determination always accurate.
+**THE SYSTEM SHALL** ensure that `HealthKitGoalService.queryRollingAverage` throws a descriptive error (rather than silently returning a fallback value) when calendar arithmetic fails, so that `fetchGoal()`'s catch block is the single centralized path for all fallback returns - making the `isFromHealthKit` determination always accurate.
 
 ## REQ-16: Edit and Delete History Entries
 

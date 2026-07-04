@@ -1,4 +1,4 @@
-# WaterTracker – Project Structure
+# WaterTracker - Project Structure
 
 ## Targets
 
@@ -54,6 +54,6 @@ WaterTacker/                              ← repo root (directory name preserve
 ## Conventions
 
 - One responsibility per file. Views, models, and services are separated by folder.
-- The complication target has no HealthKit dependency — it reads only from the shared UserDefaults store.
+- The complication target has no HealthKit dependency - it reads only from the shared UserDefaults store.
 - `Support/` holds small utilities and constants shared within the watch app target.
 - `.xcodeproj` is generated from `project.yml` and should be listed in `.gitignore`.
