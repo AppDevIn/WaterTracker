@@ -12,7 +12,7 @@ Home shows an animated liquid-fill visualization of today's progress plus a pace
 
 An experimental opt-in sip-detection page uses a CoreMotion wrist-gesture classifier - a three-phase state machine rejecting eating, waving, walking, and brushing-teeth false positives - to suggest logging a sip, always requiring confirmation. Pace-aware notifications are pre-scheduled for the whole day so the reminder chain survives even without reopening the app, with actionable Log/Snooze buttons. Say "Hey Siri, log water in WaterTracker" to log hands-free. A WidgetKit complication shows live progress on your watch face with an ambient urgency tint when you fall behind. Your daily goal is read from HealthKit (a 14-day rolling average, since no public water-goal API exists) or set manually. Everything is local-only.
 
-148 unit tests cover every piece of decision logic, built with continuous review from Devin, which caught real bugs including a data-loss bug where a notification action wrote to a separate app instance than the visible UI, and a classifier that would have falsely rejected nearly every real sip.
+148 unit tests cover every piece of decision logic, built with continuous independent code review, which caught real bugs including a data-loss bug where a notification action wrote to a separate app instance than the visible UI, and a classifier that would have falsely rejected nearly every real sip.
 
 ---
 
@@ -26,6 +26,6 @@ We used Kiro's CLI as the primary implementation engine for this entire build, d
 
 **Concurrent agents, disjoint file ownership**: several features (pace-aware reminders, sip detection) were built by kiro-cli agents running truly concurrently with explicit disjoint file ownership, avoiding the concurrent-edit collision this project hit once early on. All merged cleanly.
 
-**Real bugs, not just green tests**: Kiro iterated against the real `xcodebuild` toolchain and Simulator until tests passed, catching bugs invisible to type-checking (missing Info.plist keys, a widget extension missing its extension point identifier). Devin review passes at every milestone caught deeper bugs post-merge - a reminder chain that would silently die after one fire, a data-loss bug from a stale singleton, and a sip classifier that would have rejected nearly every real sip.
+**Real bugs, not just green tests**: Kiro iterated against the real `xcodebuild` toolchain and Simulator until tests passed, catching bugs invisible to type-checking (missing Info.plist keys, a widget extension missing its extension point identifier). Independent code review passes at every milestone caught deeper bugs post-merge - a reminder chain that would silently die after one fire, a data-loss bug from a stale singleton, and a sip classifier that would have rejected nearly every real sip.
 
 The result: 38+ commits, each independently buildable, tracing a real development history.

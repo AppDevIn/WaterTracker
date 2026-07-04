@@ -259,7 +259,7 @@ Gesture classification logic is fully extracted from `CMMotionManager` plumbing 
 
 ### State Machine
 
-The implementation has just two real phases — `idle` and `dwelling` — not a separate instantaneous "raising" phase. An earlier draft used a single-sample raising phase as a transitional step, but a devin review pass found this made the gesture fragile against realistic ~6-7Hz sensor noise (a single sample straddling the threshold could sever a real sip), and — more seriously — that a naive "stillness = low rotation-rate right now" check would reject nearly every genuine sip, because lifting the wrist to drink itself produces rotation-rate well above the stillness threshold at the exact moment pitch crosses it (rotation leads position in a real lift). Both are fixed below.
+The implementation has just two real phases — `idle` and `dwelling` — not a separate instantaneous "raising" phase. An earlier draft used a single-sample raising phase as a transitional step, but an independent code review pass found this made the gesture fragile against realistic ~6-7Hz sensor noise (a single sample straddling the threshold could sever a real sip), and — more seriously — that a naive "stillness = low rotation-rate right now" check would reject nearly every genuine sip, because lifting the wrist to drink itself produces rotation-rate well above the stillness threshold at the exact moment pitch crosses it (rotation leads position in a real lift). Both are fixed below.
 
 ```
 ┌───────┐   pitch > threshold, stillness OK, no oscillation   ┌──────────┐
@@ -276,7 +276,7 @@ Phases:
 1. **Idle** — waiting for a valid raise. A raise (pitch > 0.8 rad) is only accepted if (a) stillness was satisfied *recently* (within a 2.0s grace window ending at or before this sample — not necessarily this exact sample, since the raise's own motion elevates rotation-rate) and (b) fewer than 2 dwell attempts have started in the preceding 5s (oscillation guard).
 2. **Dwelling** — pitch sustained above threshold, starting from the very first above-threshold sample. Rejects immediately if duration exceeds 4.0s or rotation-rate exceeds 2.0 rad/s during the hold. A drop below threshold isn't treated as a real return until it has persisted for 0.3s (`returnDebounceDuration`) — tolerating a single noisy dip without severing a genuine sip. Once a genuine return is confirmed, duration is checked against the 0.8s-4.0s bound and the classifier returns `true` exactly once.
 
-### Two correctness fixes from the devin review pass
+### Two correctness fixes from an independent code review pass
 
 - **Stillness grace window, not instant check**: "stillness" is tracked as *the most recent moment a continuous low-rotation-rate period reached 0.5s*, and a raise is valid if that moment was within the last 2.0s — not if rotation happens to be low on the exact sample pitch crosses the threshold (it almost never is, for a real lift).
 - **Pitch-aware stillness**: stillness also requires pitch to already be at rest (`pitch <= threshold`), not just low rotation-rate. Without this, a dwell rejected for exceeding the 4.0s max (wrist held up, rotation settled) would look "still" the instant it's rejected and immediately restart a fresh dwell attempt from the tail end of what was really one continuous over-long hold.
