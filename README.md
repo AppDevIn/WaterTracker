@@ -2,7 +2,16 @@
 
 A standalone Apple Watch hydration tracker - no iPhone companion app required. Built for [Kiro BuildFest 2026 Singapore](https://kiro-buildfest-2026.devpost.com).
 
-## What it does
+<p align="center">
+  <img src="screenshots/home.png" width="260" alt="Home page: animated water level, pace status, and the hydration character">
+  <img src="screenshots/edit-entry.png" width="260" alt="Editing a History entry: Digital Crown amount and beverage-type picker">
+</p>
+
+## The problem
+
+Hydration apps that live on your phone get ignored, because the phone is in your pocket exactly when you're thirsty. Most "watch" hydration apps are really just a phone app with a tiny watch-face widget bolted on - logging a drink still means pulling out your phone, and features like reminders or a hydration goal depend on the phone being nearby. WaterTracker puts the *entire* loop - logging, goals, reminders, voice control, even an on-wrist motion detector - directly on the watch, with no iPhone companion app at all.
+
+## Features
 
 - **Home**: a continuously animated liquid-fill visualization of today's water intake vs. your goal, plus a pace status line ("320 mL behind pace" / "On track"), and a small animated water-drop character whose fill level and mood (happy/worried/celebrating) reflect your progress - glanceable, no interaction needed.
 - **Log** (swipe left): dial an amount with the Digital Crown (0-1000 mL, 25 mL steps), pick a beverage type (Water, Coffee, Tea, Sports Drink, Alcohol), tap Log - the app automatically returns you to Home so you see your progress rise immediately.
