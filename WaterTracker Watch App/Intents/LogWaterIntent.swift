@@ -10,7 +10,10 @@ struct LogWaterIntent: AppIntent {
     static var title: LocalizedStringResource = "Log Water"
     static var description = IntentDescription("Log a specified amount of water intake in millilitres.")
 
-    @Parameter(title: "Amount (mL)")
+    @Parameter(
+        title: "Amount (mL)",
+        requestValueDialog: IntentDialog("How many millilitres of water would you like to log?")
+    )
     var amount: Int
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
