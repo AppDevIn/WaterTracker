@@ -253,33 +253,36 @@ Gesture classification logic is fully extracted from `CMMotionManager` plumbing 
 
 ### State Machine
 
+The implementation has just two real phases — `idle` and `dwelling` — not a separate instantaneous "raising" phase. An earlier draft used a single-sample raising phase as a transitional step, but a devin review pass found this made the gesture fragile against realistic ~6-7Hz sensor noise (a single sample straddling the threshold could sever a real sip), and — more seriously — that a naive "stillness = low rotation-rate right now" check would reject nearly every genuine sip, because lifting the wrist to drink itself produces rotation-rate well above the stillness threshold at the exact moment pitch crosses it (rotation leads position in a real lift). Both are fixed below.
+
 ```
-┌───────┐  pitch > threshold   ┌─────────┐   pitch > threshold   ┌──────────┐   pitch < threshold   ┌───────────┐
-│ Idle  │ ──────────────────→  │ Raising │  ────────────────────→ │ Dwelling │ ────────────────────→ │ Returning │
-│(rest) │                      │         │   (enters dwell)       │          │   (return detected)   │ → CONFIRM │
-└───────┘                      └─────────┘                        └──────────┘                       └───────────┘
-    ↑                              │ ↑                                │                                    │
-    │         pitch < threshold    │ │  reject (oscillation,          │  reject (too short,                │
-    │         (too soon, no dwell) │ │   no stillness)                │   too long, high gyro)             │
-    └──────────────────────────────┘ └────────────────────────────────┘                                    │
-    ↑                                                                                                      │
-    └──────────────────────────────────────────── reset to idle ───────────────────────────────────────────┘
+┌───────┐   pitch > threshold, stillness OK, no oscillation   ┌──────────┐
+│ Idle  │ ───────────────────────────────────────────────────→ │ Dwelling │
+└───────┘                                                       └──────────┘
+    ↑                                                                │  │
+    │                                                                │  │ pitch < threshold, sustained
+    │                                                                │  │ past debounce (0.3s)
+    │             reject: too long (>4.0s) or high dwell gyro        │  └──────→ dwell 0.8s-4.0s? → CONFIRM (true)
+    └────────────────────────────────────────────────────────────────┘         dwell <0.8s? → reject, reset to idle
 ```
 
 Phases:
-1. **Idle** — waiting for a valid raise. Requires low rotation-rate magnitude for ≥ 0.5s immediately before any raise is considered valid (stillness window).
-2. **Raising** — pitch has climbed past the threshold (~0.8 rad). Transition is immediate on the sample that crosses the threshold; prior samples are used to validate the stillness requirement.
-3. **Dwelling** — pitch sustained above threshold. Duration bounds: 0.8s–4.0s. If dwell exceeds 4.0s the candidate is rejected (non-sip hold). Excessive rotation-rate magnitude during dwell also rejects (e.g. brushing teeth has high oscillation while arm is raised).
-4. **Returning** — pitch drops back below threshold. If the dwell was within bounds, all rejection criteria passed, the classifier returns `true` exactly once (confirmed sip).
+1. **Idle** — waiting for a valid raise. A raise (pitch > 0.8 rad) is only accepted if (a) stillness was satisfied *recently* (within a 2.0s grace window ending at or before this sample — not necessarily this exact sample, since the raise's own motion elevates rotation-rate) and (b) fewer than 2 dwell attempts have started in the preceding 5s (oscillation guard).
+2. **Dwelling** — pitch sustained above threshold, starting from the very first above-threshold sample. Rejects immediately if duration exceeds 4.0s or rotation-rate exceeds 2.0 rad/s during the hold. A drop below threshold isn't treated as a real return until it has persisted for 0.3s (`returnDebounceDuration`) — tolerating a single noisy dip without severing a genuine sip. Once a genuine return is confirmed, duration is checked against the 0.8s-4.0s bound and the classifier returns `true` exactly once.
 
-### Rejection Criteria (checked at phase transitions)
+### Two correctness fixes from the devin review pass
+
+- **Stillness grace window, not instant check**: "stillness" is tracked as *the most recent moment a continuous low-rotation-rate period reached 0.5s*, and a raise is valid if that moment was within the last 2.0s — not if rotation happens to be low on the exact sample pitch crosses the threshold (it almost never is, for a real lift).
+- **Pitch-aware stillness**: stillness also requires pitch to already be at rest (`pitch <= threshold`), not just low rotation-rate. Without this, a dwell rejected for exceeding the 4.0s max (wrist held up, rotation settled) would look "still" the instant it's rejected and immediately restart a fresh dwell attempt from the tail end of what was really one continuous over-long hold.
+
+### Rejection Criteria
 
 | Criterion | Check point | Rejects |
 |-----------|------------|---------|
-| Duration too short (< 0.8s) | Pitch drops below threshold during dwell | Reflex motions, nose scratching |
-| Duration too long (> 4.0s) | Pitch stays above threshold beyond max | Resting arm up, phone at ear |
-| Oscillation guard | Before entering raise phase | > 2 raise/lower transitions in preceding 5s → waving/typing |
-| Pre-raise stillness | Before entering raise phase | < 0.5s of low rotation-rate magnitude → walking/arm swing |
+| Duration too short (< 0.8s) | Genuine return (past debounce) during dwell | Reflex motions, nose scratching |
+| Duration too long (> 4.0s) | While still above threshold during dwell | Resting arm up, phone at ear |
+| Oscillation guard | Before entering a new dwell | ≥ 2 dwell attempts already started in preceding 5s → waving/typing |
+| Pre-raise stillness | Before entering a new dwell | No confirmed stillness period within the last 2.0s → walking/arm swing |
 | Dwell rotation-rate | During dwell phase | High rotation-rate magnitude during dwell → brushing teeth, eating |
 
 ### Interface

@@ -89,12 +89,16 @@ final class SipDetectionService: ObservableObject {
         )
         let now = Date()
 
-        // Enforce cooldown
+        // Always feed the classifier so its internal phase/stillness/oscillation tracking
+        // stays current - a gesture spanning the cooldown boundary must not see stale state
+        // once cooldown expires. Only the RESULT is suppressed while on cooldown.
+        let confirmed = classifier.processSample(pitch: pitch, rotationRateMagnitude: rotMag, timestamp: now)
+
         if let last = lastDetectionTime, now.timeIntervalSince(last) < cooldownDuration {
             return
         }
 
-        if classifier.processSample(pitch: pitch, rotationRateMagnitude: rotMag, timestamp: now) {
+        if confirmed {
             // Full gesture confirmed — surface prompt
             lastDetectionTime = now
             possibleSipDetected = true

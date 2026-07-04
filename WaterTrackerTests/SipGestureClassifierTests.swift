@@ -76,12 +76,15 @@ final class SipGestureClassifierTests: XCTestCase {
             samples.append((pitch: 0.95, rotRate: 0.2, seconds: 1.20 + Double(i) * 0.15))
         }
 
-        // Phase 4: Return — pitch drops below threshold
+        // Phase 4: Return — pitch drops below threshold. Two consecutive below-threshold
+        // samples are required (returnDebounceDuration) so a single noisy dip mid-sip can't
+        // be mistaken for the real return - confirmation lands on the second one.
         samples.append((pitch: 0.3, rotRate: 0.3, seconds: 2.70))
+        samples.append((pitch: 0.2, rotRate: 0.2, seconds: 3.10)) // clear margin past the 0.3s debounce
 
         let index = confirmationIndex(samples)
         XCTAssertNotNil(index, "Valid sip sequence should confirm")
-        // Should confirm on the last sample (return below threshold)
+        // Should confirm on the last sample (second below-threshold sample, past debounce)
         XCTAssertEqual(index, samples.count - 1)
     }
 
@@ -133,8 +136,11 @@ final class SipGestureClassifierTests: XCTestCase {
         // Very brief dwell — only 2 samples (~0.3s)
         samples.append((pitch: 0.9, rotRate: 0.2, seconds: 1.20))
         samples.append((pitch: 0.85, rotRate: 0.2, seconds: 1.35))
-        // Return too quickly (only ~0.3s of dwell)
+        // Return too quickly (only ~0.3s of dwell). Two below-threshold samples so the
+        // return genuinely resolves past the debounce - this must be rejected because the
+        // dwell itself was too short, not merely because debounce never completed.
         samples.append((pitch: 0.3, rotRate: 0.3, seconds: 1.50))
+        samples.append((pitch: 0.2, rotRate: 0.2, seconds: 1.90)) // clear margin past the 0.3s debounce
 
         let confirmed = feedSamples(samples)
         XCTAssertFalse(confirmed, "Too-short dwell (reflex motion) should be rejected")
@@ -301,8 +307,11 @@ final class SipGestureClassifierTests: XCTestCase {
                 confirmCount += 1
             }
         }
-        // Return
+        // Return (two samples with clear margin past the 0.3s debounce)
         if classifier.processSample(pitch: 0.3, rotationRateMagnitude: 0.3, timestamp: time(2.70)) {
+            confirmCount += 1
+        }
+        if classifier.processSample(pitch: 0.2, rotationRateMagnitude: 0.2, timestamp: time(3.10)) {
             confirmCount += 1
         }
 
@@ -327,8 +336,11 @@ final class SipGestureClassifierTests: XCTestCase {
                 confirmCount += 1
             }
         }
-        // Return
+        // Return (two samples with clear margin past the 0.3s debounce)
         if classifier.processSample(pitch: 0.3, rotationRateMagnitude: 0.3, timestamp: time(secondSipBase + 2.70)) {
+            confirmCount += 1
+        }
+        if classifier.processSample(pitch: 0.2, rotationRateMagnitude: 0.2, timestamp: time(secondSipBase + 3.10)) {
             confirmCount += 1
         }
 
@@ -377,5 +389,63 @@ final class SipGestureClassifierTests: XCTestCase {
 
         let confirmed = feedSamples(samples)
         XCTAssertFalse(confirmed, "Pitch exactly at threshold (not above) should not trigger")
+    }
+
+    // MARK: - Realistic Sensor Noise
+
+    /// A real raise's own wrist rotation naturally pushes rotation-rate above the stillness
+    /// threshold BEFORE pitch crosses the pitch threshold (rotation leads position) - so the
+    /// exact sample where pitch first crosses 0.8 rad is almost always mid-motion, not still.
+    /// Stillness must be judged against a recent grace window, not the crossing sample itself.
+    func testRaiseWithElevatedRotationDuringLiftStillConfirms() {
+        var samples: [(pitch: Double, rotRate: Double, seconds: TimeInterval)] = []
+
+        // Genuine rest: low rotation, low pitch, long enough to satisfy preRaiseStillnessDuration.
+        for i in 0..<7 {
+            samples.append((pitch: 0.1, rotRate: 0.1, seconds: Double(i) * 0.15))
+        }
+        // The lift itself: rotation-rate spikes well above the 0.5 stillness threshold as the
+        // wrist accelerates upward, pitch climbing but not yet past 0.8.
+        samples.append((pitch: 0.4, rotRate: 0.9, seconds: 1.05))
+        samples.append((pitch: 0.65, rotRate: 0.9, seconds: 1.20))
+        // Pitch crosses threshold on this sample - rotation is STILL elevated from the lift,
+        // not still. Without the grace-window fix this would be incorrectly rejected.
+        samples.append((pitch: 0.9, rotRate: 0.7, seconds: 1.35))
+        // Dwell settles once the cup is at the mouth
+        for i in 0..<10 {
+            samples.append((pitch: 0.95, rotRate: 0.2, seconds: 1.50 + Double(i) * 0.15))
+        }
+        // Return (two samples with clear margin past the 0.3s debounce)
+        samples.append((pitch: 0.3, rotRate: 0.3, seconds: 3.00))
+        samples.append((pitch: 0.2, rotRate: 0.2, seconds: 3.40))
+
+        let confirmed = feedSamples(samples)
+        XCTAssertTrue(confirmed, "A real sip's own lift motion must not cause a false rejection via the stillness check")
+    }
+
+    /// Pitch hovering right at the noisy edge of the threshold during dwell (real ~6-7Hz sensor
+    /// data can straddle a boundary for a sample or two) should not sever a genuine dwell.
+    func testNoisyThresholdDipMidDwellStillConfirms() {
+        var samples: [(pitch: Double, rotRate: Double, seconds: TimeInterval)] = []
+
+        for i in 0..<7 {
+            samples.append((pitch: 0.1, rotRate: 0.1, seconds: Double(i) * 0.15))
+        }
+        samples.append((pitch: 0.9, rotRate: 0.3, seconds: 1.05))
+        // Dwell with a single noisy dip just below threshold in the middle (sensor jitter),
+        // immediately followed by pitch back above threshold - should be tolerated as noise.
+        samples.append((pitch: 0.95, rotRate: 0.2, seconds: 1.20))
+        samples.append((pitch: 0.95, rotRate: 0.2, seconds: 1.35))
+        samples.append((pitch: 0.78, rotRate: 0.2, seconds: 1.50)) // noisy dip below threshold
+        samples.append((pitch: 0.95, rotRate: 0.2, seconds: 1.65)) // back above - noise, not a return
+        for i in 0..<6 {
+            samples.append((pitch: 0.95, rotRate: 0.2, seconds: 1.80 + Double(i) * 0.15))
+        }
+        // Genuine return (two samples with clear margin past the 0.3s debounce)
+        samples.append((pitch: 0.3, rotRate: 0.3, seconds: 2.85))
+        samples.append((pitch: 0.2, rotRate: 0.2, seconds: 3.25))
+
+        let confirmed = feedSamples(samples)
+        XCTAssertTrue(confirmed, "A single noisy sample dipping below threshold mid-dwell should not sever a genuine sip")
     }
 }
