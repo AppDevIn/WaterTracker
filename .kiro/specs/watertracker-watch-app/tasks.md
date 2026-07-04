@@ -276,3 +276,17 @@ Built via a `kiro-cli` agent running concurrently with Task 11. Scoped to entire
 - [x] Verify build passes (`xcodegen generate` + `xcodebuild build`).
 - [x] Verify all tests pass (`xcodebuild test`).
 - [ ] Manual verification: enable VoiceOver on watchOS Simulator, confirm coherent reading on all pages; toggle Reduce Motion in accessibility settings, confirm wave animation freezes and celebration shows static sparkles.
+
+---
+
+## Task 17: Always-On Display Support
+
+**Satisfies**: REQ-14 (Always-On Display support)
+
+- [x] Update `.kiro/specs/watertracker-watch-app/requirements.md` — add REQ-14 in EARS format covering animation freeze, flat dimmed fill, sparkle suppression, legible text, and combined condition with Reduce Motion.
+- [x] Update `.kiro/specs/watertracker-watch-app/design.md` — add section 11 describing how AOD extends the Reduce Motion pattern rather than introducing a separate code path.
+- [x] Update `WaterTracker Watch App/Views/WaterWaveView.swift` — read `@Environment(\.isLuminanceReduced)`, combine with `reduceMotion` into `animationsDisabled`, use for animation gating; render single flat dimmed fill when luminance reduced; suppress sparkle overlay entirely in AOD; pass combined flag to `HydrationCharacterView`.
+- [x] Update `WaterTracker Watch App/Views/HydrationCharacterView.swift` — read `@Environment(\.isLuminanceReduced)`, combine with `reduceMotion` into `blinkDisabled`, gate `startBlinkTimer()` on the combined condition.
+- [x] Verify build passes (`xcodegen generate` + `xcodebuild build`).
+- [x] Verify all tests pass (`xcodebuild test`) — 153 tests, 0 failures.
+- [ ] Manual verification: install on a real Apple Watch, confirm wave animation freezes and sparkle suppresses when wrist drops to AOD state; confirm current/goal mL text and character remain visible; confirm flat dimmed color renders instead of gradient.

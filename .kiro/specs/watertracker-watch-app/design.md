@@ -439,3 +439,24 @@ The beverage-type picker items use `.accessibilityLabel(type.displayName)` on ea
 ### Dynamic Type
 
 All user-facing text uses SwiftUI semantic styles (`.headline`, `.title2`, `.caption2`, `.body`, `.footnote`). The one hardcoded `.font(.system(size: 10))` is a decorative sparkle icon glyph in the celebration overlay, intentionally fixed-size.
+
+## 11. Always-On Display Support
+
+### Approach: Extending the Reduce Motion Pattern
+
+Rather than introducing a separate code path, AOD support reuses the existing Reduce Motion static-rendering branch. Both `WaterWaveView` and `HydrationCharacterView` read `@Environment(\.isLuminanceReduced)` and combine it with `accessibilityReduceMotion` into a single `animationsDisabled` derived boolean. All existing `if reduceMotion { ... }` branches are replaced with `if animationsDisabled { ... }`, meaning AOD inherits the same freeze behavior (static wave phase, no blink timer, static celebration particles) for free.
+
+### AOD-Specific Additions (beyond shared animation freeze)
+
+1. **Dimmed flat fill**: When `isLuminanceReduced` is true, the wave canvas renders a single flat color (the progress-interpolated color with RGB components scaled down to ~65% brightness) instead of the two-layer gradient treatment. This produces strong contrast on a dimmed OLED panel without wasting power on subtle gradient rendering.
+
+2. **Celebration overlay suppressed**: The sparkle overlay is hidden entirely when `isLuminanceReduced` is true (not just frozen static like in Reduce Motion) — fine decorative particles don't render meaningfully on a dim display. The character's celebrating mood still conveys goal-reached state via facial expression alone.
+
+3. **Character blink timer suppressed**: `HydrationCharacterView` gates `startBlinkTimer()` on `!(reduceMotion || isLuminanceReduced)` — the blink timer does not start in AOD, same as in Reduce Motion.
+
+### What Remains Visible in AOD
+
+- Current/goal mL text (unchanged, legible)
+- Pace status caption (unchanged)
+- Hydration character with appropriate mood face (static, no blink)
+- Water fill level at correct height (static, flat dimmed color)

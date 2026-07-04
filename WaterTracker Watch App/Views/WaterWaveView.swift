@@ -23,10 +23,15 @@ struct WaterWaveView: View {
     var isBehindPace: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+
+    /// Combined condition: freeze all continuous animation when either Reduce Motion
+    /// or Always-On Display (luminance reduced) is active.
+    private var animationsDisabled: Bool { reduceMotion || isLuminanceReduced }
 
     var body: some View {
         Group {
-            if reduceMotion {
+            if animationsDisabled {
                 // Static render — no continuous animation, flat liquid surface
                 waveCanvas(phase: 0, waveAmplitude: 0)
             } else {
@@ -72,38 +77,53 @@ struct WaterWaveView: View {
         Canvas { context, size in
             let waterHeight = size.height * progress
 
-            // Derive two wave gradient colors from the interpolated progress color
+            // Derive colors from the interpolated progress color
             let (r, g, b) = HydrationColorInterpolation.waterColorComponents(forProgress: progress)
-            let baseColor = Color(red: r, green: g, blue: b)
-            let lighterColor = Color(red: min(r + 0.1, 1.0), green: min(g + 0.1, 1.0), blue: min(b + 0.05, 1.0))
 
-            // Layer 1: slightly lighter wave (behind)
-            let wave1 = wavePath(
-                in: size,
-                waterHeight: waterHeight,
-                phase: phase * 1.5,
-                amplitude: 4 * waveAmplitude,
-                frequency: 2.5
-            )
-            context.fill(wave1, with: .linearGradient(
-                Gradient(colors: [lighterColor.opacity(0.7), baseColor.opacity(0.8)]),
-                startPoint: CGPoint(x: size.width / 2, y: size.height - waterHeight),
-                endPoint: CGPoint(x: size.width / 2, y: size.height)
-            ))
+            if isLuminanceReduced {
+                // AOD: single flat, dimmed color — strong contrast, no gradient subtlety
+                let dimFactor: Double = 0.65
+                let dimmedColor = Color(red: r * dimFactor, green: g * dimFactor, blue: b * dimFactor)
+                let flatPath = wavePath(
+                    in: size,
+                    waterHeight: waterHeight,
+                    phase: 0,
+                    amplitude: 0,
+                    frequency: 2.5
+                )
+                context.fill(flatPath, with: .color(dimmedColor))
+            } else {
+                let baseColor = Color(red: r, green: g, blue: b)
+                let lighterColor = Color(red: min(r + 0.1, 1.0), green: min(g + 0.1, 1.0), blue: min(b + 0.05, 1.0))
 
-            // Layer 2: full-strength wave (in front)
-            let wave2 = wavePath(
-                in: size,
-                waterHeight: waterHeight,
-                phase: phase * 2.0 + 1.2,
-                amplitude: 3 * waveAmplitude,
-                frequency: 3.0
-            )
-            context.fill(wave2, with: .linearGradient(
-                Gradient(colors: [lighterColor.opacity(0.85), baseColor]),
-                startPoint: CGPoint(x: size.width / 2, y: size.height - waterHeight),
-                endPoint: CGPoint(x: size.width / 2, y: size.height)
-            ))
+                // Layer 1: slightly lighter wave (behind)
+                let wave1 = wavePath(
+                    in: size,
+                    waterHeight: waterHeight,
+                    phase: phase * 1.5,
+                    amplitude: 4 * waveAmplitude,
+                    frequency: 2.5
+                )
+                context.fill(wave1, with: .linearGradient(
+                    Gradient(colors: [lighterColor.opacity(0.7), baseColor.opacity(0.8)]),
+                    startPoint: CGPoint(x: size.width / 2, y: size.height - waterHeight),
+                    endPoint: CGPoint(x: size.width / 2, y: size.height)
+                ))
+
+                // Layer 2: full-strength wave (in front)
+                let wave2 = wavePath(
+                    in: size,
+                    waterHeight: waterHeight,
+                    phase: phase * 2.0 + 1.2,
+                    amplitude: 3 * waveAmplitude,
+                    frequency: 3.0
+                )
+                context.fill(wave2, with: .linearGradient(
+                    Gradient(colors: [lighterColor.opacity(0.85), baseColor]),
+                    startPoint: CGPoint(x: size.width / 2, y: size.height - waterHeight),
+                    endPoint: CGPoint(x: size.width / 2, y: size.height)
+                ))
+            }
         }
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(alignment: .center) {
@@ -111,7 +131,7 @@ struct WaterWaveView: View {
                 HydrationCharacterView(
                     progress: progress,
                     mood: currentMood,
-                    reduceMotion: reduceMotion,
+                    reduceMotion: animationsDisabled,
                     size: 30
                 )
                 Text("\(MLFormatter.formatted(currentML)) / \(MLFormatter.formatted(goalML))")
@@ -129,7 +149,8 @@ struct WaterWaveView: View {
             .shadow(color: .black.opacity(0.4), radius: 2, x: 0, y: 1)
         }
         .overlay {
-            if showCelebration {
+            // Suppress sparkle entirely in AOD (fine decorative detail not meaningful on dimmed display)
+            if showCelebration && !isLuminanceReduced {
                 CelebrationSparkleOverlay(reduceMotion: reduceMotion)
             }
         }

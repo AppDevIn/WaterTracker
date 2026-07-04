@@ -30,6 +30,11 @@ struct HydrationCharacterView: View {
     /// `onAppear`) can't stack up multiple concurrent blink loops all driving `blinkPhase`.
     @State private var blinkTask: Task<Void, Never>?
 
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+
+    /// Combined condition: suppress blink timer in both Reduce Motion and AOD states.
+    private var blinkDisabled: Bool { reduceMotion || isLuminanceReduced }
+
     var body: some View {
         ZStack {
             // Droplet outline / unfilled region (light translucent)
@@ -53,7 +58,7 @@ struct HydrationCharacterView: View {
                 .frame(width: size, height: size)
         }
         .onAppear {
-            if !reduceMotion {
+            if !blinkDisabled {
                 startBlinkTimer()
             }
         }

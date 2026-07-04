@@ -283,3 +283,22 @@ Not all beverages hydrate equally. However, the outdated "caffeine dehydrates yo
 **THE SYSTEM SHALL** use SwiftUI semantic text styles (`.headline`, `.title2`, `.caption2`, `.body`, `.footnote`, etc.) for all user-facing text content to ensure compatibility with the system Dynamic Type accessibility setting.
 
 **THE SYSTEM SHALL NOT** use hardcoded fixed pixel-size fonts (`.font(.system(size: N))`) for text content that communicates information to the user. Fixed sizes are acceptable only for decorative icon glyphs whose visual size is intentionally independent of Dynamic Type.
+
+## REQ-14: Always-On Display Support
+
+**WHEN** the system `isLuminanceReduced` environment value is true (the watch display is in its Always-On dimmed state),
+**THE SYSTEM SHALL** freeze all continuous animation — wave motion, character blink timer, and celebration sparkle overlay — identically to the existing Reduce Motion behaviour, reusing the same code path.
+
+**WHEN** `isLuminanceReduced` is true,
+**THE SYSTEM SHALL** render the water fill as a single flat, moderately dimmed color (reduced brightness relative to the normal progressive color) instead of the full two-layer gradient treatment, to favor strong contrast and simplicity on a dimmed display.
+
+**WHEN** `isLuminanceReduced` is true,
+**THE SYSTEM SHALL** suppress the celebration sparkle overlay entirely (even if a goal-reached celebration is active), since fine decorative particle detail does not render meaningfully on a dimmed display.
+
+**WHEN** `isLuminanceReduced` is true,
+**THE SYSTEM SHALL** continue to display the current/goal mL text and pace status caption legibly, preserving all essential glanceable information.
+
+**WHEN** `isLuminanceReduced` is true,
+**THE SYSTEM SHALL NOT** start or continue the hydration character's periodic blink animation timer.
+
+**THE SYSTEM SHALL** combine `isLuminanceReduced` and `accessibilityReduceMotion` into a single derived condition for animation gating, so both states trigger the same static rendering path without code duplication.
