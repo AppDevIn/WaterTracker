@@ -310,3 +310,65 @@ if classifier.processSample(pitch: pitch, rotationRateMagnitude: rotMag, timesta
 ```
 
 The public API of `SipDetectionService` (`startMonitoring`, `stopMonitoring`, `possibleSipDetected`, `acknowledgeDetection`, `isEnabled`) remains unchanged — `SipDetectionView.swift` and existing `SipDetectionServiceTests.swift` require no modifications.
+
+## 8. Siri / App Intents Voice Logging
+
+### Overview
+
+The app exposes two `AppIntent` types via Apple's native AppIntents framework (available watchOS 9+, no additional entitlements or capabilities required). Both intents operate on the `HydrationStore.shared` singleton — never a fresh instance — so voice-logged intake is immediately consistent with the in-app UI and complication.
+
+### Intent Types
+
+| Intent | Class | Parameters | Result |
+|--------|-------|-----------|--------|
+| Log Water | `LogWaterIntent` | `amount: Int` (mL, required) | Dialog confirming logged amount + remaining intake |
+| Check Progress | `CheckHydrationProgressIntent` | None | Dialog stating current intake, goal, and remaining (or goal-met acknowledgement) |
+
+### LogWaterIntent
+
+```swift
+@MainActor
+struct LogWaterIntent: AppIntent {
+    static var title: LocalizedStringResource = "Log Water"
+
+    @Parameter(title: "Amount (mL)")
+    var amount: Int
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        // Validates amount > 0, calls HydrationStore.shared.logIntake(Double(amount)),
+        // returns dialog with logged amount and remaining mL.
+    }
+}
+```
+
+### CheckHydrationProgressIntent
+
+```swift
+@MainActor
+struct CheckHydrationProgressIntent: AppIntent {
+    static var title: LocalizedStringResource = "Check Hydration Progress"
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        // Reads HydrationStore.shared.todayTotalML and cachedGoalML,
+        // returns dialog with current/goal/remaining or goal-met message.
+    }
+}
+```
+
+### AppShortcutsProvider
+
+`WaterTrackerShortcutsProvider` registers both intents with natural-language trigger phrases so they appear in Siri suggestions and the Shortcuts app without manual user setup:
+
+- "Log water in WaterTracker"
+- "How much water do I have left in WaterTracker"
+- "Check hydration progress in WaterTracker"
+
+Note: parameterized phrases (e.g. "Log \(\.$amount) milliliters") are not supported for raw `Int` parameters — only `AppEntity` and `AppEnum` types can be interpolated into phrases. Siri will prompt for the amount conversationally after the trigger phrase matches.
+
+### Actor Isolation
+
+Both intent types are plain (non-isolated) structs. Their `perform()` methods use `await MainActor.run { ... }` to access `HydrationStore.shared` (which is `@MainActor`). This avoids the `@MainActor`-on-struct approach which conflicts with `AppShortcutsProvider`'s non-isolated static `appShortcuts` property needing to call the intent initializers synchronously.
+
+### File Location
+
+All AppIntents code lives in `WaterTracker Watch App/Intents/` — app-only UI-adjacent code, not shared with the widget extension or tests. No project.yml edits needed (existing natural-directory source globbing picks up new subdirectories automatically).

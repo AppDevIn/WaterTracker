@@ -15,6 +15,7 @@
 | Complication | WidgetKit (TimelineProvider) |
 | Health data | HealthKit (read-only, `HKQuantityType(.dietaryWater)`) |
 | Notifications | UserNotifications (`UNUserNotificationCenter`) |
+| Voice / Shortcuts | AppIntents (LogWaterIntent, CheckHydrationProgressIntent, AppShortcutsProvider) |
 | Persistence | `UserDefaults(suiteName:)` via App Group |
 
 ## Project Tooling

@@ -186,3 +186,30 @@ Research on automatic drink detection via wrist accelerometer/gyroscope patterns
 
 **WHEN** the user disables sip detection or navigates away from the Sip Detection page,
 **THE SYSTEM SHALL** stop `CMMotionManager` updates to avoid unnecessary battery drain.
+
+## REQ-11: Siri / App Intents Voice Logging
+
+**THE SYSTEM SHALL** expose an `AppIntent` ("Log Water") that allows the user to log a specified mL amount of water via Siri or the Shortcuts app without requiring the app to be foregrounded.
+
+**THE SYSTEM SHALL** expose an `AppIntent` ("Check Hydration Progress") that allows the user to query today's remaining intake (goal minus current total) via Siri, returned as a spoken and displayed dialog.
+
+**WHEN** the user invokes the Log Water intent with a valid positive amount,
+**THE SYSTEM SHALL** call `HydrationStore.shared.logIntake(_:)` — the exact same code path as manual crown-dial logging — ensuring persistence, complication reload, celebration-flag evaluation, and notification rescheduling all occur identically to an in-app log.
+
+**WHEN** the Log Water intent completes successfully,
+**THE SYSTEM SHALL** return a spoken/displayed dialog confirming the amount logged and the remaining intake for the day (e.g. "Logged 250 mL. You have 750 mL left today.").
+
+**WHEN** the user invokes the Log Water intent with a zero or negative amount,
+**THE SYSTEM SHALL** return a dialog indicating the amount is invalid and log nothing.
+
+**WHEN** the user invokes the Check Hydration Progress intent,
+**THE SYSTEM SHALL** read `HydrationStore.shared.todayTotalML` and `cachedGoalML` and return a spoken/displayed dialog stating today's intake, the goal, and the remaining amount (e.g. "You've had 750 mL of your 2000 mL goal today. 1250 mL left.").
+
+**WHEN** the user has already met or exceeded the daily goal,
+**THE SYSTEM SHALL** return an appropriately different dialog acknowledging goal completion (e.g. "You've reached your 2000 mL goal today! Great job.").
+
+**THE SYSTEM SHALL** register both intents with an `AppShortcutsProvider` exposing natural-language trigger phrases (e.g. "Log water in WaterTracker", "How much water do I have left in WaterTracker") so they appear in Siri suggestions and the Shortcuts app without manual user setup.
+
+**THE SYSTEM SHALL** operate on the `HydrationStore.shared` singleton — never instantiate a fresh `HydrationStore()` — ensuring voice-logged intake is immediately consistent with the in-app UI and complication.
+
+**THE SYSTEM SHALL NOT** require any new entitlements or capabilities beyond what the project already has (AppIntents framework is available on watchOS 9+ with no additional provisioning).

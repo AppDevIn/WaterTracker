@@ -223,3 +223,19 @@ Built via a `kiro-cli` agent running concurrently with Task 11. Scoped to entire
 - [x] Verify build passes (`xcodegen generate` + `xcodebuild build`).
 - [x] Verify all tests pass (`xcodebuild test`).
 - [ ] Manual verification (requires physical hardware): confirm the classifier doesn't regress existing sip detection behavior — valid drinking motion still triggers the prompt; common false-positive scenarios (scratching face, waving, walking) no longer trigger.
+
+---
+
+## Task 14: Siri / App Intents Voice Logging
+
+**Satisfies**: REQ-11 (voice logging and progress query via Siri/Shortcuts)
+
+- [x] Update `.kiro/specs/watertracker-watch-app/requirements.md` — add REQ-11 in EARS format covering LogWaterIntent, CheckHydrationProgressIntent, shared singleton requirement, and AppShortcutsProvider.
+- [x] Update `.kiro/specs/watertracker-watch-app/design.md` — add section 8 describing AppIntents architecture, intent types, actor isolation, and file location.
+- [x] Update `.kiro/steering/tech.md` — add AppIntents to the Languages & Frameworks table.
+- [x] Create `WaterTracker Watch App/Intents/LogWaterIntent.swift` — `@MainActor` AppIntent with `@Parameter` amount (Int), validates > 0, calls `HydrationStore.shared.logIntake(Double(amount))`, returns dialog with logged amount and remaining.
+- [x] Create `WaterTracker Watch App/Intents/CheckHydrationProgressIntent.swift` — `@MainActor` AppIntent with no parameters, reads `HydrationStore.shared` state, returns dialog with current/goal/remaining or goal-met message.
+- [x] Create `WaterTracker Watch App/Intents/WaterTrackerShortcutsProvider.swift` — `AppShortcutsProvider` registering both intents with natural-language trigger phrases.
+- [x] Verify build passes (`xcodegen generate` + `xcodebuild build`) — no project.yml edits needed (natural-directory source globbing).
+- [x] Verify all existing tests still pass (`xcodebuild test`) — no new tests needed (intents are thin wrappers calling already-tested `HydrationStore` methods).
+- [ ] Manual verification: invoke "Log water in WaterTracker" via Siri on a real device or Simulator Siri; confirm dialog response; verify complication updates; invoke "Check hydration progress in WaterTracker" and confirm accurate remaining-intake dialog.
