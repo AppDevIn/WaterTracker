@@ -172,8 +172,9 @@ struct HydrationCharacterView: View {
     // MARK: - Blink Timer
 
     private func startBlinkTimer() {
-        // Schedule periodic blinks using a repeating async task
-        blinkTask = Task {
+        // Schedule periodic blinks using a repeating async task, explicitly main-actor-isolated
+        // since it mutates @State and drives withAnimation.
+        blinkTask = Task { @MainActor in
             while !Task.isCancelled {
                 // Wait 3–5 seconds between blinks
                 try? await Task.sleep(nanoseconds: UInt64.random(in: 3_000_000_000...5_000_000_000))
