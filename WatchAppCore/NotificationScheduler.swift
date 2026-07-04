@@ -108,7 +108,7 @@ final class NotificationScheduler {
         let content = UNMutableNotificationContent()
         content.title = "Stay hydrated"
         content.body = behindPace
-            ? "You're behind on your water goal — dial in some water?"
+            ? "You're behind on your water goal - dial in some water?"
             : "Time for a quick water check-in?"
         content.sound = .default
         content.categoryIdentifier = Self.categoryIdentifier
@@ -128,7 +128,7 @@ final class NotificationScheduler {
     func scheduleSnoozeReminder() async {
         let content = UNMutableNotificationContent()
         content.title = "Stay hydrated"
-        content.body = "Your snoozed reminder — time to drink some water?"
+        content.body = "Your snoozed reminder - time to drink some water?"
         content.sound = .default
         content.categoryIdentifier = Self.categoryIdentifier
 
@@ -150,7 +150,7 @@ final class NotificationScheduler {
 
         let content = UNMutableNotificationContent()
         content.title = "Stay hydrated"
-        content.body = "[DEBUG] Test reminder — delivery confirmed!"
+        content.body = "[DEBUG] Test reminder - delivery confirmed!"
         content.sound = .default
 
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 10, repeats: false)
